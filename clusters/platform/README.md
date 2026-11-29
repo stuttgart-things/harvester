@@ -163,7 +163,7 @@ sudo chown -R sthings:sthings /opt/k3s-venv
 <summary>CREATE K3S CLUSTER + UPLOAD ENCRYPTED KUBECONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/vm@v1.70.0 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 \
 execute-ansible-encrypt-and-commit \
 --playbooks "sthings.rke.k3s_cluster" \
 --hosts platform.sthings.lab \
@@ -289,8 +289,8 @@ kubectl get nodes
 <summary>FLUX INIT + CILIUM CONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/kubernetes-deployment@v1.70.0 \
-flux-bootstrap \
+dagger call -m github.com/stuttgart-things/blueprints/flux@v3.12.4 \
+bootstrap \
 --kube-config file:///home/sthings/.kube/platform.sthings.lab \
 --deploy-operator=true \
 --commit-to-git=true \
