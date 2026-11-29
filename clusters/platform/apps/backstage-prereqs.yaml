@@ -40,7 +40,7 @@ data:
   # (v1.38.0) -- read-only only through backstage-actions-config below.
   #
   # This ConfigMap WINS over BACKSTAGE_IMAGE_TAG in backstage.yaml: bump both.
-  imageTag: "v1.39.1"
+  imageTag: "v1.39.1" # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
 ---
 # Actions and MCP server (image >= v1.38.0, sthings-backstage#277, its
 # docs/mcp.md). Mounted as app-config.actions.yaml through extraAppConfig in
