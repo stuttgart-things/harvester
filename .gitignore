@@ -69,3 +69,6 @@ system-inventory/site/
 # after -- but nothing stopped a `git add -A` in between, and these hold real
 # application secrets. The .example.json and .sops.json forms stay tracked.
 **/terraform.tfvars.json
+
+# go-task remote-taskfile cache (stuttgart-things/stuttgart-things#4946)
+.task/
