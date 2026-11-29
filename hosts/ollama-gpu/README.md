@@ -10,9 +10,9 @@ embedding model behind its OpenAI-compatible `/v1` API. Tracking:
 | | |
 |---|---|
 | VM | `XVirtualMachine` [`ollama-gpu`](../../clusters/crossplane-mgmt/xrs/infra/ollama-gpu/xr-virtualmachine-harvester.yaml) on crossplane-mgmt: `xlarge` (16 vCPU / 16 GiB / 256 GiB; 8 GiB was too little to swap models, see the XR), `sthings-u26`, GPU as `hostDevices` |
-| Software | [`sthings.container.ollama_gpu`](https://github.com/stuttgart-things/ansible/blob/main/collections/container/ollama_gpu.yaml): NVIDIA driver (open modules), Ollama as a systemd service, models |
-| Models | `gemma3:12b` (chat, ~8 GB) + `bge-m3` (embeddings, ~1.2 GB), both kept loaded |
-| Endpoint | `http://<vm-ip>:11434/v1` (`/v1/chat/completions`, `/v1/embeddings`, `/v1/models`) |
+| Software | [`sthings.container.ollama_gpu`](https://github.com/stuttgart-things/ansible/blob/main/collections/container/ollama_gpu.yaml): NVIDIA driver (open modules), Ollama as a systemd service, models. Since step 7: [`sthings.container.llama_server_gpu`](https://github.com/stuttgart-things/ansible/blob/main/collections/container/llama_server_gpu.yaml), llama-server from the PrismML llama.cpp fork |
+| Models | until step 7: `gemma3:12b` (chat, ~8 GB) + `bge-m3` (embeddings, ~1.2 GB) in Ollama. From step 7: `bonsai-27b` (Ternary Bonsai 2.5 27B, chat, ~6 GB) in llama-server, `bge-m3` stays in Ollama |
+| Endpoint | Ollama `http://<vm-ip>:11434/v1` (`/v1/embeddings`, until step 7 also chat); llama-server `http://<vm-ip>:8080/v1` (`/v1/chat/completions`, `/v1/models`) |
 | Run | Dagger, [`stuttgart-things/dagger/ansible`](https://github.com/stuttgart-things/dagger/tree/main/ansible) `execute`, like [`hosts/matrix`](../matrix/README.md) |
 
 Prerequisites from other repos:
@@ -22,6 +22,8 @@ Prerequisites from other repos:
 - [ansible#1414](https://github.com/stuttgart-things/ansible/pull/1414):
   the `ollama_gpu` play, merged and released; its version goes into
   [`requirements.yml`](./requirements.yml).
+- [ansible#1498](https://github.com/stuttgart-things/ansible/pull/1498)
+  (step 7): the `llama_server_gpu` play and embeddings-only `ollama_gpu`.
 
 ## 1. Harvester: pass the GPU through
 
@@ -229,3 +231,84 @@ kubectl -n backstage rollout restart deploy/backstage-deployment
 With no rate limit any more, `embeddings.concurrencyLimit` (2 today, set for
 the free models' 20 requests/minute) can go up later. That is a change in
 flux `apps/backstage/pre-release.yaml`.
+
+## 7. Chat on Ternary Bonsai 2.5 27B (llama-server)
+
+[Ternary Bonsai 2.5 27B](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF)
+is Qwen3.8-27B with ternary weights: ~6 GB on the GPU instead of ~17 GB at
+4 bit, so a 27B chat model fits next to `bge-m3` on the 16 GB card. The files
+load **only in PrismML's llama.cpp fork**, not in stock llama.cpp and not in
+Ollama, so the chat model moves to a second service on the same VM and Ollama
+keeps the embeddings. `bge-m3` stays, so **no re-index** this time.
+
+| | Ollama `:11434` | llama-server `:8080` |
+|---|---|---|
+| Model | `bge-m3` (embeddings) | `bonsai-27b` (`*-PTQ1_0-mtp.gguf`, chat) |
+| VRAM | ~1.2 GB | ~6.2 GB + KV (~2 GB at 32k) |
+
+Needs ansible#1498 released and its version in [`requirements.yml`](./requirements.yml),
+and the flux change that gives Backstage a separate embeddings URL
+(`BACKSTAGE_LLM_EMBEDDINGS_BASE_URL`, [flux#1119](https://github.com/stuttgart-things/flux/pull/1119)),
+released and pinned in [`git-repos.yaml`](../../clusters/platform/git-repos.yaml).
+`backstage.yaml` already sets that variable to `:11434`.
+
+**1. Free the VRAM.** `OLLAMA_KEEP_ALIVE=-1` keeps gemma3 loaded, and the play
+does not remove models dropped from the list:
+
+```bash
+ssh sthings@<vm-ip> 'ollama stop gemma3:12b; ollama rm gemma3:12b; nvidia-smi'
+```
+
+**2. Ollama embeddings-only, then llama-server.** One model in `ollama_models`
+skips the chat check. The Dagger module runs comma-separated playbooks in order
+and passes `--parameters` as one `--extra-vars`, so JSON works:
+
+```bash
+cd hosts/ollama-gpu
+export SSH_USER=sthings SSH_PASSWORD='…'
+
+dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+  --src . \
+  --requirements requirements.yml \
+  --inventory inventory.ini \
+  --playbooks sthings.container.ollama_gpu,sthings.container.llama_server_gpu \
+  --ssh-user env:SSH_USER \
+  --ssh-password env:SSH_PASSWORD \
+  --parameters "{\"run_id\": \"$(date +%s%N)\", \"ollama_models\": [\"bge-m3\"]}" \
+  --progress plain
+```
+
+The first llama-server run downloads the fork's CUDA release and ~6 GB of
+model. Success is the last assert:
+
+```
+llama-server prism-b12220-41c86f7 on 0.0.0.0:8080 -- model bonsai-27b (...-PTQ1_0-mtp.gguf), chat "ok"; GPU: ...llama-server, ... MiB
+```
+
+| Parameter | |
+|---|---|
+| `llama_server_thinking` | default `false`: RAG-AI waits for the full answer, thinking costs seconds before the first token |
+| `llama_server_model_suffix` | default `-PTQ1_0-mtp.gguf`; `-PQ2_0-mtp.gguf` is the larger band (~7.2 GB) |
+| `llama_server_context` | default 32768 (20 chunks x 1000 chars fit easily) |
+| `llama_server_release` / `llama_server_cuda` | fork release / CUDA build (12.8 for driver 580) |
+
+**3. Smoke test**
+
+```bash
+IP=<vm-ip>
+curl -s http://$IP:8080/v1/models | jq -r '.data[].id'     # bonsai-27b
+curl -s http://$IP:8080/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"bonsai-27b","messages":[{"role":"user","content":"Was ist Harvester? Ein Satz."}]}' | jq -r '.choices[0].message.content'
+curl -s http://$IP:11434/v1/embeddings -H 'Content-Type: application/json' \
+  -d '{"model":"bge-m3","input":"stuttgart-things"}' | jq '.data[0].embedding | length'   # 1024
+ssh sthings@$IP 'nvidia-smi; ollama ps; systemctl status llama-server --no-pager'
+```
+
+**4. Backstage** ([`backstage.yaml`](../../clusters/platform/apps/backstage.yaml)):
+`BACKSTAGE_LLM_BASE_URL` to `http://ollama-gpu.sthings.lab:8080/v1`,
+`BACKSTAGE_LLM_MODEL` to `bonsai-27b`; embeddings stay on `:11434`. Only with
+flux >= the release of flux#1119 pinned, otherwise the embeddings follow the
+chat URL to a server without `bge-m3`.
+
+**Back to gemma3:** set the Backstage chat URL/model back, `systemctl disable --now llama-server`
+on the VM, run step 4 with the default `ollama_models`.
