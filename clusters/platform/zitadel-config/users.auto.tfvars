@@ -16,8 +16,9 @@ users = {
 }
 
 # sthings-backstage roles (#675, #676, #681), as on LabUL/LabDA: portal-admin
-# -> backstage-platform, portal-user -> backstage-developer. The beta/team
-# roles of the vSphere labs (doc, biff) are not used here yet.
+# -> backstage-platform, portal-user -> backstage-developer. The team and
+# unlock (order-<what>) roles of the vSphere labs (doc, biff) are not used
+# here yet.
 backstage_roles = {
   sthings  = ["backstage-platform"]
   indy     = ["backstage-platform"]
