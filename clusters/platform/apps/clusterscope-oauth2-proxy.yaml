@@ -1,0 +1,57 @@
+---
+# ZITADEL login in front of clusterscope (#878 phase 5): it has no login of
+# its own and shows every cluster's live state. flux infra/oauth2-proxy
+# (v1.266.1) in namespace oauth2-proxy:
+#   * client oauth2-proxy-platform (ZITADEL project kubernetes, terraform
+#     kubernetes_oauth2_proxies in ../zitadel-config) -- who may log in: users
+#     with a k8s-admin/-edit/-view role (project role check);
+#   * Secret oauth2-proxy (./clusterscope-oauth2-proxy.enc.yaml): client-id,
+#     client-secret, cookie-secret (cookie for .platform.sthings.lab);
+#   * CA: cluster-trust-bundle, which trust-manager's Bundle puts into every
+#     namespace (it holds the sthings.lab root that signs ZITADEL's cert);
+#   * clusterscope's own route is deleted in ./clusterscope.yaml.
+# clusterbook is NOT behind it: its hostname is also the API of the
+# clusterbook operator, Argo CD and fleet-state (#878).
+# ZITADEL runs on this cluster: when it is down, use
+#   kubectl -n clusterscope port-forward svc/clusterscope 8080
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oauth2-proxy
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: clusterscope-oauth2-proxy
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: app
+spec:
+  dependsOn:
+    - name: clusterscope
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/oauth2-proxy
+  postBuild:
+    substitute:
+      OAUTH2_PROXY_NAME: clusterscope-oauth2-proxy
+      OAUTH2_PROXY_NAMESPACE: oauth2-proxy
+      OAUTH2_PROXY_UPSTREAM: http://clusterscope.clusterscope.svc.cluster.local:8080
+      OAUTH2_PROXY_ISSUER: https://zitadel.platform.sthings.lab
+      OAUTH2_PROXY_SECRET_NAME: oauth2-proxy # pragma: allowlist secret
+      OAUTH2_PROXY_CA_CONFIGMAP: cluster-trust-bundle
+      OAUTH2_PROXY_CA_KEY: trust-bundle.pem
+      OAUTH2_PROXY_VERSION: "10.7.4" # datasource=helm depName=oauth2-proxy registryUrl=https://oauth2-proxy.github.io/manifests
+      GATEWAY_NAME: platform-sthings-gateway
+      GATEWAY_NAMESPACE: default
+      HOSTNAME: clusterscope
+      DOMAIN: platform.sthings.lab
