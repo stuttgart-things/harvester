@@ -56,6 +56,11 @@ spec:
       DDWRT_HOST: 192.168.10.1
       DDWRT_USER: root
       DDWRT_ZONE: sthings.lab
+      # PowerDNS is off here (DD-WRT backend, clusterbook-config PDNS_ENABLED
+      # false), but ./apps/clusterbook always renders the clusterbook-pdns
+      # Secret from PDNS_TOKEN. Empty, as it always was implicitly; explicit
+      # since Flux 2.9's strict post-build substitutions (#866).
+      PDNS_TOKEN: ""
     substituteFrom:
       - kind: Secret
         name: clusterbook-ddwrt-vars

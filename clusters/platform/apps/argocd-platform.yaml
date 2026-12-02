@@ -112,6 +112,30 @@ spec:
                         enabled: true
                         serviceMonitor:
                           enabled: true
+    # The argocd-configuration HelmRelease of cicd/argo-cd (pre-release.yaml)
+    # writes argocd-vault-plugin-credentials from VAULT_ADDR/_NAMESPACE/
+    # _ROLE_ID/_SECRET_ID. Nothing here uses the Vault plugin (no Application
+    # with an AVP plugin source), so they are empty, as they always were
+    # implicitly. Explicit since Flux 2.9's strict post-build substitutions
+    # (#866): unset, the child Kustomization fails instead of rendering "".
+    # The child's substitute map is the bundle's, so set them there.
+    - target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        name: .*-argo-cd
+      patch: |
+        - op: add
+          path: /spec/postBuild/substitute/VAULT_ADDR
+          value: ""
+        - op: add
+          path: /spec/postBuild/substitute/VAULT_NAMESPACE
+          value: ""
+        - op: add
+          path: /spec/postBuild/substitute/VAULT_ROLE_ID
+          value: ""
+        - op: add
+          path: /spec/postBuild/substitute/VAULT_SECRET_ID
+          value: ""
   postBuild:
     substitute:
       BUNDLE_NAME: argocd-platform
