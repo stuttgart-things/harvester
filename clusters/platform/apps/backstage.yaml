@@ -197,6 +197,10 @@ spec:
                 # image's app-config.yaml is not loaded, see there.
                 - filename: app-config.actions.yaml
                   configMapRef: backstage-actions-config
+                # DevTools Scheduled Tasks for rag-ai and catalog
+                # (backstage-prereqs.yaml)
+                - filename: app-config.devtools.yaml
+                  configMapRef: backstage-devtools-config
               # WAIT FOR THE RAG DATABASE. The rag-ai plugin connects once at
               # startup and is allowed to fail: after a lab boot Backstage came
               # up before rag-postgres (EHOSTUNREACH rag-postgres-rw:5432,
