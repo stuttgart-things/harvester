@@ -28,6 +28,7 @@ nav:
       - SOPS + age: sops.md
   - Runbooks:
       - Harvester Reinstall: install.md
+      - Harvester UI certificate: harvester-certificate.md
   - Demo:
       - Self-Service auf Bare Metal: demo/bare-metal-self-service.md
 
