@@ -66,6 +66,13 @@ spec:
     # dashboards
     - ../components/headlamp
     - ../components/flux-web
+    # rbac -- ClusterRoleBindings for the lab's ZITADEL roles (#842, #878):
+    # zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
+    # zitadel:k8s-view -> view (+ read on cluster-scoped objects). In place
+    # BEFORE the apiserver trusts ZITADEL (vms/homerun2-dev-rke2), so a login
+    # never lands without bindings; harmless until then (no token carries the
+    # groups). Standalone, no dependency.
+    - ../components/oidc-rbac
     # rollouts -- rolls Deployments annotated reloader.stakater.com/auto when a
     # ConfigMap/Secret they mount changes. sthings-portal reads its service
     # list (envFrom) only at start: without this a new card needed a manual

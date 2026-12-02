@@ -1,0 +1,6 @@
+# homerun2-dev: one RKE2 server. The node IP comes from DHCP -- read it before
+# every run (README step 1) and fix it here if it moved.
+[initial_master_node]
+192.168.10.117
+[additional_master_nodes]
+[workers]
