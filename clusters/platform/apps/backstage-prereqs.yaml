@@ -96,6 +96,29 @@ metadata:
 data:
   NODE_EXTRA_CA_CERTS: /etc/ssl/custom/trust-bundle.pem
 ---
+# RAG-AI re-indexing schedule (sthings-backstage ragAi.indexing.schedule,
+# default 0 3 * * *). The lab is switched off at night, so the 03:00 run never
+# happened on time: it ran as a missed run when Backstage came up in the
+# morning, or not at all. Three runs during lab hours instead.
+#
+# The crontab is evaluated in the POD's time zone, and the pod runs in UTC:
+# 8,11,14 UTC = 09:00, 12:00, 15:00 in Germany in winter (CET), 10:00, 13:00,
+# 16:00 in summer (CEST). A run only re-embeds what changed (unchanged
+# entities and TechDocs are skipped by hash), so three runs a day are cheap.
+# A run in between: DevTools -> Scheduled Tasks -> rag-ai-indexing -> Trigger.
+# Mounted as app-config.rag.yaml through extraAppConfig in backstage.yaml;
+# merges into the ragAi block of backstage-app-config.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-rag-config
+  namespace: backstage
+data:
+  app-config.rag.yaml: |
+    ragAi:
+      indexing:
+        schedule: "0 8,11,14 * * *"
+---
 # DevTools -> Scheduled Tasks (/devtools, platform only): lists and triggers
 # the scheduled tasks of these plugins. Without this list the tab only says
 # "No plugins configured". rag-ai: run rag-ai-indexing by hand after a docs
