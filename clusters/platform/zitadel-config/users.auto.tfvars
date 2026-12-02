@@ -49,3 +49,19 @@ argocd_roles = {
   rdevaney = ["argocd-reader"]
   someara  = ["argocd-reader"]
 }
+
+# Kubernetes logins (#840, as LabUL #4879): lab-wide, a role here applies on
+# every cluster whose apiserver trusts ZITADEL (ClusterRoleBindings to
+# zitadel:<role> from the oidc-rbac component, #842). Mirrors the portal
+# roles: portal-admin -> k8s-admin, portal-user -> k8s-view. The admin
+# kubeconfigs stay as break-glass (#574).
+kubernetes_roles = {
+  sthings  = ["k8s-admin"]
+  indy     = ["k8s-admin"]
+  tommy    = ["k8s-admin"]
+  mcfly    = ["k8s-view"]
+  mcclane  = ["k8s-view"]
+  fmcguire = ["k8s-view"]
+  rdevaney = ["k8s-view"]
+  someara  = ["k8s-view"]
+}

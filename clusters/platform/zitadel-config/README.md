@@ -9,15 +9,18 @@ stuttgart-things/stuttgart-things#4612 (LabUL
 
 ## Same code as LabUL/LabDA (#680)
 
-`main.tf`, `variables.tf` and `outputs.tf` are the files of the two vSphere
-roots; the only change is the module `source`: `git::…?ref=<commit>` instead
-of the relative path (pinned -- a change there must not reach this instance
-unreviewed). Bump the ref and copy the three files together.
+`main.tf`, `variables.tf` and `outputs.tf` are **byte-identical** to the two
+vSphere roots (copied from LabUL at stuttgart-things `879b28233`, #840). The
+modules come from
+[stuttgart-things/zitadel-base-setup](https://github.com/stuttgart-things/zitadel-base-setup)
+at a pinned tag (`?ref=v0.2.0`) -- a change there must not reach this
+instance unreviewed. To update: copy the three files from LabUL together and
+check that `terraform plan` shows **0 to destroy**.
 
 | File | What |
 |---|---|
-| `lab.auto.tfvars` | `zitadel_domain`, `portals`, `oidc_apps`, `backstages`, `claim_machinery_machine_users`, `claim_machinery_portals`, `vaults`, `argocds` |
-| `users.auto.tfvars` | `users`, `backstage_roles`, `vault_roles`, `argocd_roles` |
+| `lab.auto.tfvars` | `zitadel_domain`, `portals`, `oidc_apps`, `backstages`, `claim_machinery_machine_users`, `claim_machinery_portals`, `vaults`, `argocds`, `grafanas` (empty), `kubernetes_headlamps` |
+| `users.auto.tfvars` | `users`, `backstage_roles`, `vault_roles`, `argocd_roles`, `kubernetes_roles` |
 | `backend.tf` | where the state lives |
 
 **Harvester-only, the exception to "only the tfvars differ"** -- MinIO and
@@ -55,7 +58,24 @@ In the default org `ZITADEL`:
   machine user `machinery-order-service` (client credentials, JWT,
   `backstage-platform`). claim-machinery-api's audience is this project
   (output `claim_machinery_audience`, #676)
-- `harvester-extras.tf`: `argocd`, `minio`, `grafana` (below)
+- `module.argocd`: **project** `argocd`, client `argocd` (claim
+  `argocd_roles`, action `argocdRoles`)
+- `module.kubernetes` (#840, phase 0 of #878): **project** `kubernetes`,
+  roles `k8s-admin` / `k8s-edit` / `k8s-view` (grants from
+  `kubernetes_roles`), the native kubelogin client `kubernetes`
+  (`http://localhost:8000` / `:18000`, auth code + device flow) and ONE
+  Headlamp web client `kubernetes-headlamp` with an `/oidc-callback` per
+  entry of `kubernetes_headlamps`. Action `kubernetesGroups` puts the roles
+  as a list into the claim `kubernetes_groups`. Nothing uses these clients
+  until an apiserver trusts them (#842)
+- `zitadel_default_oidc_settings.this`: instance-wide token lifetimes, ID and
+  access token **8h** (ZITADEL default 12h), refresh tokens unchanged
+  (720h idle / 2160h). Applies to every client; output `oidc_settings_live`
+  shows the values before an apply
+- `harvester-extras.tf`: `minio`, `minio-readonly`, `harbor`, the `grafana*`
+  and `flux-web-*` clients (below). They are not moved into the shared
+  root's `grafanas` / `minios` / `harbors`: that would recreate their
+  projects and clients (new IDs and secrets)
 
 Outputs: those of the shared root (`issuer`, `org_id`, `user_ids`,
 `project_id`, `client_ids` / `client_secrets`, `backstage_*`,
