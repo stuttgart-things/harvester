@@ -50,6 +50,13 @@ spec:
     # dashboards
     - ../components/headlamp
     - ../components/flux-web
+    # rbac -- ClusterRoleBindings for the lab's ZITADEL roles (#842, #878):
+    # zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
+    # zitadel:k8s-view -> view (+ read on cluster-scoped objects). In place
+    # BEFORE the apiserver trusts ZITADEL (vms/machinery-hv-rke2), so a login
+    # never lands without bindings; harmless until then (no token carries the
+    # groups). Standalone, no dependency.
+    - ../components/oidc-rbac
     # dns -- the lab zone to the router, everything else as before, and BOTH
     # served stale while the uplink is down (harvester#252, flux#515). Selected
     # on a cluster nobody depends on yet: adding it rolls CoreDNS, about a
