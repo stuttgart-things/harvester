@@ -143,8 +143,24 @@ but no Secrets (`kubectl auth can-i get secrets -A` -> no).
 
 ## Last run
 
-Not run yet (#842). Same setup as `../machinery-hv-rke2`, first run there on
-2026-12-02.
+**2026-12-02** (#884, phase 1 of #878): the first run, with the restart --
+the second cluster after homerun2-dev (`../homerun2-dev-rke2`) the same day.
+
+- Before: `oidc-rbac` Ready; node `config.yaml` equal to what `vars.yaml`
+  renders (`token:` lines 0); etcd snapshot `pre-oidc-842-machinery-hv-1796224776`.
+- Run: `ok=91 changed=10 unreachable=0 failed=0 skipped=83`, rke2-server
+  back after **50 s** (`/readyz`), sthings-rke 26.1124.1555.
+- After: node Ready on `v1.35.9+rke2r1` (unchanged), apiserver arg
+  `--authentication-config=/etc/rancher/rke2/authn/authentication-config.yaml`,
+  Cilium 1.19.5, Flux 33/33 Kustomizations and 9/9 HelmReleases Ready, no pod
+  outside Running/Completed.
+- Step 7: (a) config hash `a3b836856c6d…` = the file; (b) forged token 401,
+  `jwks_fetch … result="success"` (issuer hash `1e77f6a3…`); (c) device
+  authorization tested on homerun2-dev (same client, same issuer).
+- RBAC by impersonation: k8s-admin/edit all yes; k8s-view pods yes, Secrets
+  no, create Deployment no; no role, nothing.
+- **Not yet done:** a login by a real user (step 8) -- needs a ZITADEL
+  password in the browser.
 
 ## If the apiserver does not come back
 
