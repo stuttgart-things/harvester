@@ -159,10 +159,14 @@ spec:
                     # cluster and Harvester: every number and name kept.
                     - name: RADIO_LLM_ENABLED
                       value: "true"
+                    # Chat moved to llama-server (bonsai-27b) on :8080 on
+                    # 2026-12-02 (harvester#853); gemma3:12b is gone from
+                    # Ollama, which keeps only bge-m3. OLLAMA_API=openai
+                    # appends /v1/chat/completions to this URL.
                     - name: OLLAMA_URL
-                      value: http://ollama-gpu.sthings.lab:11434
+                      value: http://ollama-gpu.sthings.lab:8080
                     - name: OLLAMA_MODEL
-                      value: gemma3:12b
+                      value: bonsai-27b
                     - name: OLLAMA_API
                       value: openai
                     - name: OLLAMA_TIMEOUT
