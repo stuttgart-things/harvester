@@ -46,6 +46,19 @@ spec:
         - op: add
           path: /spec/template/spec/containers/0/args/-
           value: --requeue-dependency=5s
+    # Flux 2.9 turns StrictPostBuildSubstitutions on by default: a ${VAR}
+    # without default that is missing from the input vars now fails the
+    # Kustomization instead of becoming "". On platform the Argo CD bundle
+    # (VAULT_ADDR/_NAMESPACE/_ROLE_ID/_SECRET_ID) and clusterbook (PDNS_TOKEN)
+    # rely on the old behaviour. Off until those are set explicitly (#866).
+    # Repeated --feature-gates flags merge, the operator's own gate stays.
+    - target:
+        kind: Deployment
+        name: kustomize-controller
+      patch: |-
+        - op: add
+          path: /spec/template/spec/containers/0/args/-
+          value: --feature-gates=StrictPostBuildSubstitutions=false
   sync:
     kind: GitRepository
     url: https://github.com/stuttgart-things/harvester
