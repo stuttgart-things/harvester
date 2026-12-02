@@ -15,7 +15,7 @@
 # (applied by hand): ServiceAccount platform-tls-pusher, get/update/patch on
 # exactly those two Secrets. Its token is ./harvester-tls-pusher-token.enc.yaml.
 #
-# A namespaced SecretStore, not a ClusterSecretStore: only `default`, where the
+# A namespaced SecretStore, not a ClusterSecretStore, so only `default`, where the
 # Certificate lives, can push through it.
 #
 # caBundle: Harvester's RKE2 server CA (rke2-server-ca, valid until 2036), the
@@ -63,22 +63,22 @@ spec:
       name: harvester-tls # pragma: allowlist secret
   data:
     - match:
-        secretKey: tls.crt
+        secretKey: tls.crt # pragma: allowlist secret
         remoteRef:
           remoteKey: harvester-ingress-tls
           property: tls.crt
     - match:
-        secretKey: tls.key
+        secretKey: tls.key # pragma: allowlist secret
         remoteRef:
           remoteKey: harvester-ingress-tls
           property: tls.key
     - match:
-        secretKey: tls.crt
+        secretKey: tls.crt # pragma: allowlist secret
         remoteRef:
           remoteKey: tls-rancher
           property: tls.crt
     - match:
-        secretKey: tls.key
+        secretKey: tls.key # pragma: allowlist secret
         remoteRef:
           remoteKey: tls-rancher
           property: tls.key
