@@ -25,6 +25,16 @@ export GITHUB_USER=... GITHUB_TOKEN=... AGE_PUB=...
 
 ---
 
+## kubectl login via ZITADEL (#842)
+
+Since 2026-12-02 the kube-apiserver also accepts ZITADEL logins
+(`https://zitadel.platform.sthings.lab`, project `kubernetes`): users become
+`zitadel:<email>`, roles `zitadel:k8s-admin|edit|view` (cluster-admin / edit /
+view without Secrets, flux component `oidc-rbac` in
+[`infra-platform.yaml`](./infra-platform.yaml)). The admin kubeconfig stays
+the break-glass path. The apiserver part, its checks and the kubelogin setup:
+[`vms/homerun2-dev-rke2`](../../vms/homerun2-dev-rke2/README.md).
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor
