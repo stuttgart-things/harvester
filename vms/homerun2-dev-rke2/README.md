@@ -92,17 +92,75 @@ kubectl get --raw=/readyz; kubectl get node     # Ready, still v1.35.9+rke2r1
 kubectl get pods -A | grep -vE "Running|Completed"
 ```
 
-Login (kubelogin as `kubectl oidc-login`, #841 brings the shared kubeconfig):
+### 7. Verify without a user login
+
+These need no ZITADEL password and prove every link except the user's own
+login. Admin kubeconfig:
 
 ```bash
-kubectl oidc-login setup --oidc-issuer-url=https://zitadel.platform.sthings.lab \
-  --oidc-client-id=402191486910857312 --grant-type=device-code \
-  --certificate-authority=$HOME/.config/zitadel/ca-harvester.pem \
-  --oidc-extra-scope=email --oidc-extra-scope=urn:zitadel:iam:org:project:roles
-kubectl auth whoami   # Username zitadel:<email>, Groups zitadel:k8s-admin, system:authenticated
+# a) The apiserver runs exactly the file from git (hash = sha256 of the file)
+kubectl get --raw /metrics | grep ^apiserver_authentication_config_controller_last_config_info
+sha256sum authentication-config.yaml
+
+# b) A token with the right issuer/audience but a foreign signature: 401, and
+#    the apiserver fetched ZITADEL's keys from the node itself (network, DNS
+#    and the CA in the file all work). jwt_issuer_hash = sha256 of the issuer URL.
+#    (Forge one with any RSA key: header {"alg":"RS256","kid":"x"}, payload
+#    iss/aud/email/exp; then curl -H "Authorization: Bearer <jwt>" <api>/api/v1/namespaces)
+kubectl get --raw /metrics | grep '^apiserver_authentication_jwt_authenticator_jwks_fetch_last_timestamp_seconds'
+#    ... result="success"
+
+# c) ZITADEL hands out a device code for the kubelogin client with the scopes
+#    kubelogin asks for (a Headlamp/unknown client gets invalid_client)
+curl -s --cacert ~/.config/zitadel/ca-harvester.pem -d client_id=402191486910857312 \
+  --data-urlencode "scope=openid email urn:zitadel:iam:org:project:roles offline_access" \
+  https://zitadel.platform.sthings.lab/oauth/v2/device_authorization | jq '{verification_uri, expires_in}'
 ```
 
-A `k8s-view` user lists pods but no Secrets.
+### 8. Login with a ZITADEL user
+
+kubelogin ([int128/kubelogin](https://github.com/int128/kubelogin) v1.36.4,
+`kubelogin_linux_amd64.zip`) must be in `PATH` as `kubectl-oidc_login`
+(installing it on the workstation is part of #842). A user entry next to the
+admin one -- #841 brings the shared kubeconfig for every cluster:
+
+```bash
+kubectl config set-credentials zitadel-harvester --exec-api-version=client.authentication.k8s.io/v1 \
+  --exec-interactive-mode=IfAvailable --exec-command=kubectl --exec-arg=oidc-login --exec-arg=get-token \
+  --exec-arg=--oidc-issuer-url=https://zitadel.platform.sthings.lab \
+  --exec-arg=--oidc-client-id=402191486910857312 --exec-arg=--grant-type=device-code \
+  --exec-arg=--certificate-authority=$HOME/.config/zitadel/ca-harvester.pem \
+  --exec-arg=--oidc-extra-scope=email --exec-arg=--oidc-extra-scope=urn:zitadel:iam:org:project:roles \
+  --exec-arg=--oidc-extra-scope=offline_access
+kubectl config set-context homerun2-dev-zitadel --cluster=default --user=zitadel-harvester   # cluster name in ~/.kube/homerun2-dev
+kubectl --context homerun2-dev-zitadel auth whoami
+# Username zitadel:<email>, Groups [zitadel:k8s-admin system:authenticated]
+```
+
+Open the printed URL, enter the code, log in. A `k8s-view` user lists pods
+but no Secrets (`kubectl auth can-i get secrets -A` -> no).
+
+## Last run
+
+**2026-12-02** (#882, phase 1 of #878): the first run, with the restart.
+
+- Before: `oidc-rbac` Ready; node `config.yaml` equal to what `vars.yaml`
+  renders (no `token:`); etcd snapshot `pre-oidc-842-homerun2-dev-1796222846`.
+- Run: `ok=91 changed=10 unreachable=0 failed=0 skipped=83`, rke2-server
+  back after **50 s** (`/readyz`), sthings-rke 26.1124.1555.
+- After: node Ready on `v1.35.9+rke2r1` (unchanged), apiserver arg
+  `--authentication-config=/etc/rancher/rke2/authn/authentication-config.yaml`,
+  Cilium 1.19.5, Flux 49/49 Kustomizations and 12/12 HelmReleases Ready.
+- Step 7: (a) config hash `8eb0dd37…` = the file; (b) forged token 401,
+  `jwks_fetch … result="success"`; (c) device code issued, verification URI
+  `https://zitadel.platform.sthings.lab/device`.
+- RBAC by impersonation (`--as-group=zitadel:<role>`): k8s-admin/edit all
+  yes; k8s-view pods yes, Secrets no, create Deployment no; no role, nothing.
+- ZITADEL side (`terraform plan` no drift): project `kubernetes` with role
+  assertion, kubelogin client native/device code, grants sthings, indy,
+  tommy k8s-admin, the other five k8s-view.
+- **Not yet done:** a login by a real user (step 8) -- needs a ZITADEL
+  password in the browser.
 
 ## If the apiserver does not come back
 
