@@ -1,5 +1,6 @@
 ---
 # Keeps https://harvester.sthings.lab on the current certificate.
+# Docs: docs/harvester-certificate.md
 #
 # cert-manager renews `default/harvester-tls` (./harvester-certificate.yaml)
 # on THIS cluster, but Harvester serves the copies in its own cattle-system:

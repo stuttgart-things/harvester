@@ -10,7 +10,7 @@ GitOps repository for Crossplane claims and infrastructure resources managed by 
 | **Architecture** | [overview](architecture/overview.md), [claim lifecycle](architecture/claim-lifecycle.md), [dev image chain](architecture/dev-image-chain.md) |
 | **Services** | [claims CLI](services/claims-cli.md) |
 | **Guides** | [Workstation setup](workstation.md) -- Docker, the Dagger CLI and the cluster CLIs as Ansible code · [SOPS + age](sops.md) -- secrets in git: what you need, the age key, encrypt/decrypt with the CLI or our Dagger modules, kubeconfigs |
-| **Runbooks** | [Harvester reinstall](install.md) |
+| **Runbooks** | [Harvester reinstall](install.md) · [Harvester UI certificate](harvester-certificate.md) -- how harvester.sthings.lab gets and renews its TLS certificate (cert-manager on platform + PushSecret) |
 | **Demo** | [self-service on bare metal](demo/bare-metal-self-service.md) |
 
 The system inventory (lab address book): [stuttgart-things.github.io/harvester/inventory](https://stuttgart-things.github.io/harvester/inventory/).
