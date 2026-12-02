@@ -1,0 +1,58 @@
+---
+# Write access for the PushSecret `harvester-tls` on platform.sthings.lab
+# (clusters/platform/harvester-tls-push.yaml). It copies the cert-manager
+# Certificate `default/harvester-tls` (openbao-pki, 90 days, renewed 15 days
+# before expiry) into the two Secrets that serve https://harvester.sthings.lab.
+# Before this, both were applied by hand once and expired on 2026-12-01 while
+# the platform side had renewed on 2026-11-17.
+#
+# Applied BY HAND on the Harvester cluster -- no Flux syncs this directory:
+#   kubectl --kubeconfig ~/.kube/harvester apply -f clusters/harvester/platform-tls-pusher.yaml
+#
+# get/update/patch on exactly those two Secrets in cattle-system, nothing else:
+#   harvester-ingress-tls  Ingress cattle-system/rancher-expose (the UI/API)
+#   tls-rancher            the same cert, kept in step
+# Both Secrets must exist (they do): a Role cannot grant `create` by name.
+#
+# The token Secret below is the long-lived ServiceAccount token Kubernetes fills
+# in; its value goes into clusters/platform/harvester-tls-pusher-token.enc.yaml.
+# Deleting the Secret revokes it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: platform-tls-pusher
+  namespace: cattle-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: platform-tls-pusher
+  namespace: cattle-system
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [harvester-ingress-tls, tls-rancher]
+    verbs: [get, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: platform-tls-pusher
+  namespace: cattle-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: platform-tls-pusher
+subjects:
+  - kind: ServiceAccount
+    name: platform-tls-pusher
+    namespace: cattle-system
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: platform-tls-pusher-token
+  namespace: cattle-system
+  annotations:
+    kubernetes.io/service-account.name: platform-tls-pusher
+type: kubernetes.io/service-account-token

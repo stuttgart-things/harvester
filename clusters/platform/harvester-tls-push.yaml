@@ -1,0 +1,84 @@
+---
+# Keeps https://harvester.sthings.lab on the current certificate.
+#
+# cert-manager renews `default/harvester-tls` (./harvester-certificate.yaml)
+# on THIS cluster, but Harvester serves the copies in its own cattle-system:
+#   harvester-ingress-tls  Ingress cattle-system/rancher-expose (the UI/API)
+#   tls-rancher            the same cert, kept in step
+# Nothing copied them over, so they expired on 2026-12-01 while this side had
+# renewed on 2026-11-17 (HSTS: Firefox offers no exception). This PushSecret
+# copies tls.crt/tls.key every hour; ingress-nginx on Harvester picks up the
+# changed Secret without a restart.
+#
+# Harvester has no Flux and no ESO, so the push goes out from here through the
+# kubernetes provider. The write side is ../harvester/platform-tls-pusher.yaml
+# (applied by hand): ServiceAccount platform-tls-pusher, get/update/patch on
+# exactly those two Secrets. Its token is ./harvester-tls-pusher-token.enc.yaml.
+#
+# A namespaced SecretStore, not a ClusterSecretStore, so only `default`, where the
+# Certificate lives, can push through it.
+#
+# caBundle: Harvester's RKE2 server CA (rke2-server-ca, valid until 2036), the
+# certificate-authority-data of ~/.kube/harvester. Public, not a secret.
+#
+# Check:
+#   kubectl get secretstore -n default harvester-cattle-system   # Valid/Ready
+#   kubectl get pushsecret -n default harvester-tls              # Synced
+#   echo | openssl s_client -connect harvester.sthings.lab:443 2>/dev/null \
+#     | openssl x509 -noout -enddate   # = notAfter of default/harvester-tls
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: harvester-cattle-system
+  namespace: default
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: cattle-system
+      server:
+        url: https://192.168.10.110:6443
+        caBundle: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJlakNDQVIrZ0F3SUJBZ0lCQURBS0JnZ3Foa2pPUFFRREFqQWtNU0l3SUFZRFZRUUREQmx5YTJVeUxYTmwKY25abGNpMWpZVUF4Tnpnd05qUTNNVFE1TUI0WERUSTJNRFl3TlRBNE1USXlPVm9YRFRNMk1EWXdNakE0TVRJeQpPVm93SkRFaU1DQUdBMVVFQXd3WmNtdGxNaTF6WlhKMlpYSXRZMkZBTVRjNE1EWTBOekUwT1RCWk1CTUdCeXFHClNNNDlBZ0VHQ0NxR1NNNDlBd0VIQTBJQUJFVzJDc0RYbUttak44eU03U3BjSkowTmtNcjVKTjhiK1ovWXY0TTMKQU5KMktqT3YzUUdYazdXemE4RUtsWDlybTA4SEJXRHVKNzVoMjY0SDUySHdyN2lqUWpCQU1BNEdBMVVkRHdFQgovd1FFQXdJQ3BEQVBCZ05WSFJNQkFmOEVCVEFEQVFIL01CMEdBMVVkRGdRV0JCUTJoakRkT0ZnQkxuOUhmUWNiCm9YTzVxTW9lOGpBS0JnZ3Foa2pPUFFRREFnTkpBREJHQWlFQTFSOCtKU0tIcS85elNMd1A5UXhFQnBlMzRKaWIKalUvNEJKMVU0d1Jlc3VzQ0lRRFRGdEpBck9YVG9ZdGdRMXlZYnpDczQ0Z09jVXBMb2oxeEZOSXdKN2xMR3c9PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+      auth:
+        token:
+          bearerToken:
+            name: harvester-tls-pusher-token # pragma: allowlist secret
+            key: token
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: harvester-tls
+  namespace: default
+spec:
+  refreshInterval: 1h
+  updatePolicy: Replace
+  # Never delete Harvester's Secrets when this object goes away: the UI would
+  # lose its certificate.
+  deletionPolicy: None
+  secretStoreRefs:
+    - name: harvester-cattle-system
+      kind: SecretStore
+  selector:
+    secret:
+      name: harvester-tls # pragma: allowlist secret
+  data:
+    - match:
+        secretKey: tls.crt # pragma: allowlist secret
+        remoteRef:
+          remoteKey: harvester-ingress-tls
+          property: tls.crt
+    - match:
+        secretKey: tls.key # pragma: allowlist secret
+        remoteRef:
+          remoteKey: harvester-ingress-tls
+          property: tls.key
+    - match:
+        secretKey: tls.crt # pragma: allowlist secret
+        remoteRef:
+          remoteKey: tls-rancher
+          property: tls.crt
+    - match:
+        secretKey: tls.key # pragma: allowlist secret
+        remoteRef:
+          remoteKey: tls-rancher
+          property: tls.key
