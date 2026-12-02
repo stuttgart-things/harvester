@@ -107,6 +107,49 @@ spec:
                   path: /spec/dashboard
                   value:
                     readonly: true
+    # ZITADEL LOGIN IN FRONT OF THE TEKTON DASHBOARD AND MACHINERY
+    # (#878 phase 5): ./oauth2-proxy.yaml routes tekton.<INFRA_DOMAIN> and
+    # machinery.<INFRA_DOMAIN> to an oauth2-proxy each. Two HTTPRoutes for
+    # one hostname conflict (the older one wins), so the apps' own routes go:
+    # deleted inside their child Kustomizations, which then prune them.
+    # Selected by target (kind + name), NOT by namespace: when the child is
+    # built the route's namespace is still the unsubstituted
+    # ${...NAMESPACE:-...}, and a patch naming tekton-pipelines matches
+    # nothing ("no resource matches strategic merge patch").
+    # Neither child has patches of its own (flux v1.266.1). machinery's
+    # gRPC route (machinery-grpcroute) is not selected and stays untouched.
+    - target:
+        kind: Kustomization
+        name: tekton-dashboard
+      patch: |
+        - op: add
+          path: /spec/patches
+          value:
+            - target:
+                kind: HTTPRoute
+                name: tekton-dashboard
+              patch: |
+                $patch: delete
+                apiVersion: gateway.networking.k8s.io/v1
+                kind: HTTPRoute
+                metadata:
+                  name: tekton-dashboard
+    - target:
+        kind: Kustomization
+        name: machinery-httproute
+      patch: |
+        - op: add
+          path: /spec/patches
+          value:
+            - target:
+                kind: HTTPRoute
+                name: machinery
+              patch: |
+                $patch: delete
+                apiVersion: gateway.networking.k8s.io/v1
+                kind: HTTPRoute
+                metadata:
+                  name: machinery
   postBuild:
     substitute:
       APPS_SOURCE: flux-infra

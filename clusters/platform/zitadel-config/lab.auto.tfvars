@@ -77,3 +77,24 @@ kubernetes_headlamps = {
   "homerun2-dev" = "https://headlamp.homerun2-dev.sthings.lab"
   "machinery-hv" = "https://headlamp.machinery-hv.sthings.lab"
 }
+
+# kubernetes project: oauth2-proxy (#878 phase 5, LabUL #5023). ONE
+# confidential client oauth2-proxy-<cluster> per cluster, a redirect
+# <url>/oauth2/callback per protected app (flux infra/oauth2-proxy). Who may
+# log in: users with a kubernetes role (k8s-admin/-edit/-view; project role
+# check). For UIs WITHOUT a login of their own and WITHOUT machine clients on
+# the hostname -- clusterbook is not here: its UI and the API the operator,
+# Argo CD and fleet-state call share one host (#878).
+kubernetes_oauth2_proxies = {
+  "machinery-hv" = [
+    "https://tekton.machinery-hv.sthings.lab",
+    "https://machinery.machinery-hv.sthings.lab",
+  ]
+  "platform" = [
+    "https://clusterscope.platform.sthings.lab",
+  ]
+  "crossplane-mgmt" = [
+    "https://tekton.crossplane-mgmt.sthings.lab",
+    "https://machinery.crossplane-mgmt.sthings.lab",
+  ]
+}
