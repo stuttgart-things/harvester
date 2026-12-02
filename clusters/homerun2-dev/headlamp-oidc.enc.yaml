@@ -1,0 +1,22 @@
+apiVersion: v1
+data:
+    client-secret: ENC[AES256_GCM,data:jIK4e1I/kAKzJ/ISvo0gYfr6ncRdXOkRuoOQqRfnNebvIDzFxBrNgY7IOaufSRslrBo0YLI5pVYgnjMDOEACnZWOtGG6Yb/jLc4v5fzEI/YUD5uOJpdjEA==,iv:cBUsJ3e6KRKWgSQX9SXILniUBpMKapg61+rOm1ptpek=,tag:KGBi+vBTgSTehgiqdSXImg==,type:str]
+kind: Secret
+metadata:
+    name: headlamp-oidc
+    namespace: headlamp
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBMdFh2RjlIMTVkbHFUcUV2
+            ajh6OUtuSWNJK3h6TmFhR2Q1YVJta25NM1NrCitCT0ZSNmExSTdLTFBDRUJzaDgr
+            Q04xN1pyVlg2ZHlnYTNodEt1OGxlRjAKLS0tIE9kZnRuMmI5U0xackhsTjBYWDNy
+            WVlGd0ZRZmZiNXNqa3oxWS9tdW5Ka2sKIGfWKmz98MM4Sdk4mGqmihERkY8SH9vd
+            g3XhhX+BU0CXRy6uKwva0GZH2p89piLysjBJ5SVBEMNxlLDyxz+ymg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-02T15:35:15Z"
+    mac: ENC[AES256_GCM,data:GbWgnWLt3+oFYU83nCIk441a+tVY+y1BcRHycclRKvkO11gzTgNxSIxV910a5PJXfn5sEt3+6CJHnPW32VuhqpNLChkBQ42e+MDfDsVCwuuFF3uOxBKo56/mCNRM3mkmzpTtl0KVBEa8/BpnWIToUQ/fSeuMfrz3N+f/QbZK4Dk=,iv:KJ1T59V7FM30lbm392GqDdfsduyGZwW2CYb6fu4mgJQ=,tag:MZJob5uLwz3Q1Cz1HIUkEA==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0
