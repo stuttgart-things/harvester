@@ -1,8 +1,9 @@
 ---
 # The collection that carries sthings.container.ollama_gpu
 # (stuttgart-things/ansible#1414) and, since 26.1129.1577,
-# sthings.container.llama_server_gpu (stuttgart-things/ansible#1498, step 7).
+# sthings.container.llama_server_gpu (stuttgart-things/ansible#1498, step 7);
+# 26.1202.1598 ships its CUDA runtime and the template-kwargs fix (ansible#1519).
 # Releases: https://github.com/stuttgart-things/ansible/releases?q=sthings-container
 collections:
-  - name: https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.1129.1577/sthings-container-26.1129.1577.tar.gz
+  - name: https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.1202.1598/sthings-container-26.1202.1598.tar.gz
     type: url
