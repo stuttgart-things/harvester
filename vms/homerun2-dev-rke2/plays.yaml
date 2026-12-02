@@ -1,0 +1,3 @@
+---
+- name: Deploy and configure RKE2
+  ansible.builtin.import_playbook: sthings.rke.rke2_cluster

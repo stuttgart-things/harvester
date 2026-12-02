@@ -1,0 +1,51 @@
+---
+# homerun2-dev -- re-runs of sthings.rke.rke2_cluster after the build, for
+# kube-apiserver changes (harvester#842). Passed as --parameters-file: these
+# are extra vars and WIN over --parameters and over the playbook's own vars.
+#
+# Every value that ends up in /etc/rancher/rke2/config.yaml or picks the rke2
+# build is set here explicitly, as the node runs it: the playbook
+# sthings.rke.rke2_cluster has play vars of its own (rke2_k8s_version 1.36.5,
+# its disable list) that would otherwise apply. Compare with the node's
+# config.yaml before a run (README step 2).
+
+# BUILD (as ../homerun2-dev.rke2.ansible-vars.yaml)
+manage_filesystem: false
+rke_state: present
+cluster_setup: singlenode
+cluster_name: homerun2-dev
+install_rke2: true
+# The running build. The install script puts it in place on every run; only a
+# restart loads it -- a different value plus the restart below is an upgrade.
+rke2_k8s_version: 1.35.9
+rke2_release_kind: rke2r1
+rke2_cni: none
+disableKubeProxy: true
+rke2_airgapped_installation: true
+prepare_rancher_ha_nodes: true
+registry_mirror_url: https://registry-1.docker.io
+fetched_kubeconfig_path: /tmp/kubeconfig
+
+# KEEP THE RUN TO THE APISERVER: no apt upgrade, no kubectl/helm download, no
+# `cilium install/upgrade` (Cilium stays at the running 1.19.5, #679).
+install_cilium: false
+update_packages: false
+install_kubectl: false
+install_helm: false
+install_helm_diff: false
+
+# Components rke2 must not deploy -- MUST equal the node's config.yaml
+# `disable:` list (README step 2); a difference is applied on the restart.
+disable_rke2_components:
+  - rke2-ingress-nginx
+  - rke2-snapshot-controller
+  - rke2-snapshot-controller-crd
+  - rke2-snapshot-validation-webhook
+
+# KUBE-APISERVER: OIDC LOGINS FROM THE LAB'S ZITADEL (#842). The lab file
+# authentication-config.yaml next to this one (--src is mounted at /src) is
+# copied to /etc/rancher/rke2/authn/authentication-config.yaml as it is.
+# Before writing it the role checks that the node reaches and trusts the
+# issuer. config.yaml gains kube-apiserver-arg (authentication-config=) and
+# kube-apiserver-extra-mount; only an rke2-server restart picks those up.
+rke2_authentication_config_src: /src/authentication-config.yaml

@@ -1,0 +1,17 @@
+---
+# dagger's format (blueprints vm execute-ansible), not ansible-galaxy's. As
+# LabUL's ansible/exec/labul/machinery-labul-rke2 (stuttgart-things#4879).
+# sthings-rke 26.1124.1555+: rke2_authentication_config_src (file copied as it
+# is) and the issuer check (deploy-configure-rke #56); the
+# one-server-at-a-time restart handler since 26.1102.1522.
+gitCollections:
+  community.crypto: 3.1.1
+  community.general: 12.5.0
+  ansible.posix: 2.1.0
+  kubernetes.core: 6.3.0
+  community.hashi_vault: 7.1.0
+  ansible.netcommon: 8.4.0
+
+artifactCollections:
+  - https://github.com/stuttgart-things/ansible/releases/download/sthings-rke-26.1124.1555/sthings-rke-26.1124.1555.tar.gz
+  - https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.923.1355/sthings-container-26.923.1355.tar.gz
