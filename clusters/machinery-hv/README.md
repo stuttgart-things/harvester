@@ -20,6 +20,16 @@ has open points listed at the end.
 | GitOps | Flux, syncing `clusters/machinery-hv`; flux bundles pinned to `v1.233.0` |
 | Crossplane | profile `machinery` (catalog 0.10.0) |
 
+## kubectl login via ZITADEL (#842)
+
+The kube-apiserver also accepts ZITADEL logins
+(`https://zitadel.platform.sthings.lab`, project `kubernetes`): users become
+`zitadel:<email>`, roles `zitadel:k8s-admin|edit|view` (cluster-admin / edit /
+view without Secrets, flux component `oidc-rbac` in
+[`infra-platform.yaml`](./infra-platform.yaml)). The admin kubeconfig stays
+the break-glass path. The apiserver part, its checks and the kubelogin setup:
+[`vms/machinery-hv-rke2`](../../vms/machinery-hv-rke2/README.md).
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor
