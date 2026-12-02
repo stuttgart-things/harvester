@@ -1,0 +1,134 @@
+---
+# ZITADEL login in front of the Tekton Dashboard and machinery (#878
+# phase 5): neither has a login of its own, both were open to the lab network.
+# flux infra/oauth2-proxy (v1.266.1), one instance per app, both in the
+# namespace oauth2-proxy with ONE Secret and ONE CA:
+#   * client oauth2-proxy-machinery-hv (ZITADEL project kubernetes,
+#     terraform kubernetes_oauth2_proxies in clusters/platform/zitadel-config)
+#     -- who may log in: users with a k8s-admin/-edit/-view role (project role
+#     check); no role, no token;
+#   * Secret oauth2-proxy (./oauth2-proxy.enc.yaml): client-id, client-secret,
+#     cookie-secret. The cookie is set for .machinery-hv.sthings.lab with the
+#     same secret, so one login opens both;
+#   * the apps' own routes are deleted in ./cicd-platform.yaml -- the proxies'
+#     HTTPRoutes take the hostnames.
+# Without ZITADEL: kubectl port-forward to the Services (admin kubeconfig).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oauth2-proxy
+---
+# The issuer's CA (--provider-ca-file): the sthings.lab root CA (OpenBao PKI)
+# that signs zitadel.platform.sthings.lab.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-trust-bundle
+  namespace: oauth2-proxy
+data:
+  trust-bundle.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIFUzCCAzugAwIBAgIUJ+kVrXKhWtqX9u+SvuqmunDsNxowDQYJKoZIhvcNAQEL
+    BQAwMTELMAkGA1UEBhMCREUxDDAKBgNVBAoTA3N2YTEUMBIGA1UEAxMLc3RoaW5n
+    cy5sYWIwHhcNMjYwOTAyMDg1OTIyWhcNMzYwODMwMDg1OTUxWjAxMQswCQYDVQQG
+    EwJERTEMMAoGA1UEChMDc3ZhMRQwEgYDVQQDEwtzdGhpbmdzLmxhYjCCAiIwDQYJ
+    KoZIhvcNAQEBBQADggIPADCCAgoCggIBAM9BLuRFE8yi0SnfNNmriohx6FmPLkD/
+    DiS0tiUk1/gYIx/eLKygjq2EhaED8C8hofTq6vt4nkkHPOmp1JeCrlpF5BcIm8gY
+    SHnZEDCvB6tBZZFzxlOg2FDAfX+uiW7mI1OwhA7O61Avh+XkuR7Q/wXpIQv9FEjg
+    m568xep0jZWXDeEb6HLGtsA21EWM90VXiI8/R/jyDtj84dBYtNVpIWfcvSfLuavb
+    OtK3o+k20JTL8XDx2yH/LHpUitdTaMltH2lS2uOqbCRHCtD3Ymf5hf8OljvDHoYM
+    t0q7V3aAp3NAiGYtZ0YL0+WOkcgVZJV7AgmatweJXlVgT3/TvFhv5CM5jFyvuWqX
+    nMNUvXgo9RBEXgoiaia39KeSaHPaG5nOzTGa/KKw3wvizaOKXlhI9s9VJYsFlR3g
+    S1pPkejY2EfoYGzz5OjEQAdjFheb7/BiGNCtVehhL/AcMGKva4x0tz/H3EiMv6kh
+    L9F24wc39Sg2Gb9n6iKbNtI7mSQNlYmd/6DTDiT2+2ZrT87PxmZwAsRSfVxke0bW
+    tAHUNP0SGDVKUe10A5dgFPqBnuPV74JPwnfEmE5L4DJqgMwM7Wc+9qFqaM4ZTIlH
+    utqDAJFxjRN5xUS406DrvDadV8obwklpht9WkC5Y1FOPPVF0c1WQRj9y7D6tqT2C
+    9BTVSIoGx3Z1AgMBAAGjYzBhMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8EBTAD
+    AQH/MB0GA1UdDgQWBBSh5ArS1EypZ7kxn99zHgzoL3SteTAfBgNVHSMEGDAWgBSh
+    5ArS1EypZ7kxn99zHgzoL3SteTANBgkqhkiG9w0BAQsFAAOCAgEAO+GT35nHMEBM
+    UizquMub7SK79uxAlKgZlXTFJIpEESpYwxFhIAj1G19/Sahl1Wbz84cTzAP/tfI/
+    zeHyWYMJoIvF1zu4jkA6gpz+T5IHDwdfrf42X+pHdezBe4zxjUixWiEendPd1N/Y
+    x40VLb5wct8JsBWu+QmAZgS6ZyqUBcvSCUzJK9Y9p4hDINnGWhqL8sQlIM+8Drgk
+    zrJ4ckIw2c+Q7OaLwoHA8na+5ov8GzQ4EdH225Cdnp4L/zmoh0grv24bmhWm0JAr
+    JrSg7f2UAPQpS3SGyHuh+1A7tpksufeMIRieHWynwvXautNLyyBtMWHfmKk6ql1k
+    k90EfXrfiQ3j5PSqXd3a4ih0m2+VuSWLrW6NHNVYtM2M9FlCr4mo2fGjCuqgGylU
+    Wy5gPNZk+b26fO6iZTBdhNNgsF3H31elSx+fMSOO7BDyTezspMogNo2HXVCdiAwU
+    ZXdn1Hek8uv5KH3Pw8ebfJx4k7ucFfp7W49ur5Oa9zJ9DSsyHtAVkZqQob5F31p3
+    VO7VMJMeXlW8gvrXJqR+QIBy5t8ttGqdUJlcmr1WHvwBQ6L6cEhTLDQjvrNmKcFk
+    8A4z4o4hDYzg2m2qcNZEcGBw0yzbyvGa3OnnQZoeR2AGmD9bqWLLjYM17dcr+dlo
+    GclxyzctRhU6cQFe4RrEWa7D8DQ0l30=
+    -----END CERTIFICATE-----
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tekton-oauth2-proxy
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  dependsOn:
+    - name: tekton-dashboard
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/oauth2-proxy
+  postBuild:
+    substitute:
+      OAUTH2_PROXY_NAME: tekton-oauth2-proxy
+      OAUTH2_PROXY_NAMESPACE: oauth2-proxy
+      OAUTH2_PROXY_UPSTREAM: http://tekton-dashboard.tekton-pipelines.svc.cluster.local:9097
+      OAUTH2_PROXY_ISSUER: https://zitadel.platform.sthings.lab
+      OAUTH2_PROXY_SECRET_NAME: oauth2-proxy # pragma: allowlist secret
+      OAUTH2_PROXY_CA_CONFIGMAP: cluster-trust-bundle
+      OAUTH2_PROXY_CA_KEY: trust-bundle.pem
+      OAUTH2_PROXY_VERSION: "10.7.4" # datasource=helm depName=oauth2-proxy registryUrl=https://oauth2-proxy.github.io/manifests
+      GATEWAY_NAME: machinery-hv-sthings-gateway
+      GATEWAY_NAMESPACE: default
+      HOSTNAME: tekton
+      DOMAIN: machinery-hv.sthings.lab
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-oauth2-proxy
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  dependsOn:
+    - name: machinery
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/oauth2-proxy
+  postBuild:
+    substitute:
+      OAUTH2_PROXY_NAME: machinery-oauth2-proxy
+      OAUTH2_PROXY_NAMESPACE: oauth2-proxy
+      OAUTH2_PROXY_UPSTREAM: http://machinery.machinery.svc.cluster.local:8080
+      OAUTH2_PROXY_ISSUER: https://zitadel.platform.sthings.lab
+      OAUTH2_PROXY_SECRET_NAME: oauth2-proxy # pragma: allowlist secret
+      OAUTH2_PROXY_CA_CONFIGMAP: cluster-trust-bundle
+      OAUTH2_PROXY_CA_KEY: trust-bundle.pem
+      OAUTH2_PROXY_VERSION: "10.7.4" # datasource=helm depName=oauth2-proxy registryUrl=https://oauth2-proxy.github.io/manifests
+      GATEWAY_NAME: machinery-hv-sthings-gateway
+      GATEWAY_NAMESPACE: default
+      HOSTNAME: machinery
+      DOMAIN: machinery-hv.sthings.lab
