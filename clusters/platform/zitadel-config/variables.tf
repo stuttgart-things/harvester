@@ -93,9 +93,11 @@ variable "backstage_project_roles" {
   type        = map(string)
   description = <<-EOT
     Backstage project roles, role_key => display name. Besides the two base
-    roles, sthings-backstage maps by prefix: backstage-beta-<track> ->
-    group:default/beta-<track> (a beta tester of one template track),
-    backstage-team-<team> -> group:default/<team> (a team that can own orders).
+    roles, sthings-backstage maps by prefix: backstage-team-<team> ->
+    group:default/<team> (a team that can own orders), order-<what> ->
+    group:default/order-<what> (an unlock role for templates annotated
+    order-role: order-<what>, never an owner). The backstage-beta-<track>
+    prefix is retired.
   EOT
   default = {
     "backstage-platform"  = "Backstage Platform"
