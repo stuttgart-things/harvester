@@ -30,6 +30,18 @@ view without Secrets, flux component `oidc-rbac` in
 the break-glass path. The apiserver part, its checks and the kubelogin setup:
 [`vms/machinery-hv-rke2`](../../vms/machinery-hv-rke2/README.md).
 
+**Headlamp** (`https://headlamp.machinery-hv.sthings.lab`) logs in through ZITADEL
+since 2026-12-02 (#888, #878 phase 3): flux component `headlamp-oidc`
+instead of `headlamp`, the lab-wide client `kubernetes-headlamp`
+(`HEADLAMP_OIDC_*` in [`infra-platform.yaml`](./infra-platform.yaml)), CA
+[`headlamp-oidc-trust-bundle.yaml`](./headlamp-oidc-trust-bundle.yaml), client
+secret [`headlamp-oidc.enc.yaml`](./headlamp-oidc.enc.yaml) (terraform output
+`kubernetes_headlamp_client_secret`). Headlamp passes the user's ID token to
+the apiserver, so what a user sees is their `zitadel:k8s-*` role. Token login
+is gone; the admin kubeconfig stays the break-glass path. Checks:
+`curl -sk https://headlamp.machinery-hv.sthings.lab/config` → `auth_type: oidc`;
+`/oidc?cluster=main` → 302 to ZITADEL with client `402191486910922848`.
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor
