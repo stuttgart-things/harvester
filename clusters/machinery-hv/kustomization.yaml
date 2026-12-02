@@ -37,6 +37,9 @@ resources:
   - crossplane-observability.yaml
   # -> ../shared/cronjob-alerts  CronJob alerts (#767)
   - cronjob-alerts.yaml
+  # Flux metrics + dashboards (flux-operator config/monitoring) and
+  # -> ../shared/flux-alerts  Flux/FluxInstance not-Ready alerts (#866)
+  - flux-monitoring.yaml
   - cicd-platform.yaml
   # -> ./pki          the OpenBao CA, after cert-manager
   - pki.yaml
