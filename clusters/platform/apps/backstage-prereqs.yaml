@@ -96,6 +96,27 @@ metadata:
 data:
   NODE_EXTRA_CA_CERTS: /etc/ssl/custom/trust-bundle.pem
 ---
+# DevTools -> Scheduled Tasks (/devtools, platform only): lists and triggers
+# the scheduled tasks of these plugins. Without this list the tab only says
+# "No plugins configured". rag-ai: run rag-ai-indexing by hand after a docs
+# change instead of waiting for 03:00 (harvester#853, the inventory fix #858
+# reached Ask AI only through the nightly run). catalog: the entity providers,
+# e.g. the Harvester VM import. Triggering is a DevTools permission, so only
+# admins can do it. Mounted as app-config.devtools.yaml through extraAppConfig
+# in backstage.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-devtools-config
+  namespace: backstage
+data:
+  app-config.devtools.yaml: |
+    devTools:
+      scheduledTasks:
+        plugins:
+          - rag-ai
+          - catalog
+---
 # VM entity provider (sthings-backstage plugins/catalog-backend-module-
 # sthings-vms, Harvester source since v1.17.0): mirrors the KubeVirt VMs of the
 # Harvester cluster into the catalog as Resource entities <vm>-harvester-vm.
