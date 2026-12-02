@@ -6,19 +6,20 @@ stuttgart-things Harvester Demo Lab: Systems, hostnames, services and IP allocat
 
 ## Virtual machines on Harvester
 
-There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110): `app-dev-hv`, `crossplane-mgmt`, `homerun2-dev`, `machinery-hv`, `ollama-gpu`. Each one is a cluster node or a single host; Scaffolder templates, catalog locations and VM templates such as `harvester-vm` or `harvester-vm-template` are **not** VMs. Backstage lists each VM as a Resource `<name>-harvester-vm`; Rancher-provisioned cluster nodes carry a pool name in Harvester (e.g. `app-dev-hv-pool1-…`).
+There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110): `app-dev-hv`, `crossplane-mgmt`, `eli`, `homerun2-dev`, `machinery-hv`, `ollama-gpu`. Each one is a cluster node or a single host; Scaffolder templates, catalog locations and VM templates such as `harvester-vm` or `harvester-vm-template` are **not** VMs. Backstage lists each VM as a Resource `<name>-harvester-vm`; Rancher-provisioned cluster nodes carry a pool name in Harvester (e.g. `app-dev-hv-pool1-…`).
 
 | VM | IP | Kind | Cluster |
 |---|---|---|---|
 | `app-dev-hv` | 192.168.10.176 | k3s-cluster | app-dev-hv |
 | `crossplane-mgmt` | 192.168.10.108 | k3s-cluster | crossplane-mgmt |
+| `eli` | 192.168.10.135 | host | - |
 | `homerun2-dev` | 192.168.10.117 | rke2-cluster | homerun2-dev |
 | `machinery-hv` | 192.168.10.105 | rke2-cluster | machinery-hv |
 | `ollama-gpu` | 192.168.10.147 | host | - |
 
 ## All hosts
 
-30 addresses in the inventory, sorted by IP.
+31 addresses in the inventory, sorted by IP.
 
 | Hostname | IP | Kind | System | Cluster | Harvester VM |
 |---|---|---|---|---|---|
@@ -43,6 +44,7 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 | `homerun2-dev` | 192.168.10.117 | rke2-cluster | homerun2-dev | homerun2-dev | yes |
 | `matrix` | 192.168.10.120 | host | matrix | - | - |
 | `wled-matrix` | 192.168.10.123 | host | wled-matrix | - | - |
+| `eli` | 192.168.10.135 | host | eli | - | yes |
 | `harvester-vip` | 192.168.10.139 | host | harvester | harvester | - |
 | `ollama-gpu` | 192.168.10.147 | host | ollama-gpu | - | yes |
 | `platform` | 192.168.10.160 | k3s-cluster | platform-sthings | platform | - |
@@ -91,6 +93,10 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
     - config-viewer (`config-viewer.edge-tt-test1.4sthings.tiab.ssc.sva.de`): homerun2 config viewer.
 - **`edge-tt-test1-play`** 10.100.136.226: Cilium L2 VIP of the players' Gateway. The public Hetzner record *.sthings-edge.com points here; on the sthings-edge box the Opal answers the same names with 192.168.8.21 instead.
     - schmetterpause (players, public) (`10.100.136.226`): Players' side via the public sthings-edge.com record, Let's Encrypt (DNS-01 at Hetzner). FQDN listed under edge-play-gateway.
+
+### eli
+
+- **`eli`** 192.168.10.135 (VM on Harvester): Harvester VM (4 vCPU / 4Gi / 64Gi, sthings-u26, size medium) ordered through the Backstage claim template xr-virtualmachine-harvester (harvester#749), with Ansible base setup. Address from the DHCP pool (MAC 0a:13:28:1b:7a:3b, no static lease); DNS eli.sthings.lab. Not a cluster node.
 
 ### harvester
 
@@ -151,8 +157,9 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 
 ### ollama-gpu
 
-- **`ollama-gpu`** 192.168.10.147 (VM on Harvester): Harvester VM (16 vCPU / 16Gi / 256Gi, sthings-u26) with the host's RTX 5060 Ti (16 GB) passed through, static lease for MAC c6:a7:6d:4b:78:1a. Ollama serves gemma3:12b (chat) and bge-m3 (embeddings) for Backstage RAG-AI on platform.
-    - Ollama (`ollama-gpu.sthings.lab:11434`): OpenAI-compatible API (/v1/chat/completions, /v1/embeddings) for Backstage "Ask AI".
+- **`ollama-gpu`** 192.168.10.147 (VM on Harvester): Harvester VM (16 vCPU / 16Gi / 256Gi, sthings-u26) with the host's RTX 5060 Ti (16 GB) passed through, static lease for MAC c6:a7:6d:4b:78:1a. Backstage RAG-AI on platform uses two services here: llama-server (PrismML llama.cpp fork) runs the chat model Ternary Bonsai 2.5 27B (bonsai-27b), Ollama runs only the embedding model bge-m3 (harvester#853, since 2026-12-02; before, Ollama served gemma3:12b for chat).
+    - llama-server (`ollama-gpu.sthings.lab:8080`): OpenAI-compatible chat API (/v1/chat/completions), model bonsai-27b, for Backstage "Ask AI"; systemd unit llama-server.
+    - Ollama (`192.168.10.147:11434`): OpenAI-compatible embeddings API (ollama-gpu.sthings.lab:11434/v1/embeddings), model bge-m3, for the Backstage RAG-AI index.
 
 ### platform-sthings
 
