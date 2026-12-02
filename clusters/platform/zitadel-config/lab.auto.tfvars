@@ -1,6 +1,6 @@
 # Harvester values of the shared ZITADEL root (stuttgart-things#4612,
 # harvester#680). main.tf / variables.tf / outputs.tf are LabUL's and LabDA's
-# (module sources pinned to a commit); the lab differences live here, in
+# (modules from stuttgart-things/zitadel-base-setup, tag pinned, #840); the lab differences live here, in
 # users.auto.tfvars and backend.tf -- plus the Harvester-only
 # harvester-extras.tf / apps.auto.tfvars (README).
 
@@ -56,4 +56,24 @@ vaults = {
 # ../apps/argocd-platform.yaml.
 argocds = {
   "argocd" = "https://argocd.platform.sthings.lab"
+}
+
+# grafana / harbor / minio projects of the shared root: empty here. Harvester's
+# Grafana, Harbor and MinIO clients predate the shared root and live in
+# apps.auto.tfvars (one project per client, harvester-extras.tf). Moving them
+# into these variables would recreate the projects and clients (new client
+# IDs and secrets, every wired login breaks), so they stay where they are
+# (#840).
+grafanas = {}
+
+# kubernetes project (#840, LabUL #4879): created in every lab by main.tf --
+# the native kubelogin client `kubernetes` (k8s-admin/-edit/-view, claim
+# kubernetes_groups) plus ONE Headlamp web client for the lab with a redirect
+# per cluster below. Both client IDs become audiences of the apiserver
+# authentication config (#842, phase 1 of #878); Headlamp only logs in once
+# its cluster's apiserver trusts them. Roles: kubernetes_roles in
+# users.auto.tfvars.
+kubernetes_headlamps = {
+  "homerun2-dev" = "https://headlamp.homerun2-dev.sthings.lab"
+  "machinery-hv" = "https://headlamp.machinery-hv.sthings.lab"
 }
