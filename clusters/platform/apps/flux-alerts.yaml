@@ -1,9 +1,15 @@
 ---
 # Alerts on Flux objects on this cluster that stay not-Ready (#753, from #605).
-# The metric is flux-operator's flux_resource_info (one series per Flux object:
+# The metrics are flux-operator's flux_resource_info (one series per Flux object:
 # kind, name, exported_namespace = the object's namespace, ready =
-# True|False|Unknown, suspended, reason), scraped through the ServiceMonitor of
+# True|False|Unknown, suspended, reason) and flux_instance_info (the same labels
+# for the FluxInstance itself), scraped through the ServiceMonitor of
 # ./flux-monitoring.yaml.
+#
+# flux_instance_info is separate and was not covered until #866: the
+# FluxInstance sat Stalled (BuildFailed, operator too old for Flux 2.9.6) for
+# three weeks while every Flux object it manages stayed Ready on the old
+# version. Both rules below match either metric by name.
 #
 # severity: warning goes the way of every warning here: Alertmanager ->
 # homerun2-dev's omni-pitcher /pitch/alertmanager -> Teams (../infra.yaml,
@@ -33,7 +39,7 @@ spec:
         - alert: FluxResourceNotReady
           expr: |
             max by (kind, exported_namespace, name) (
-              flux_resource_info{ready="False", suspended="False"}
+              {__name__=~"flux_resource_info|flux_instance_info", ready="False", suspended="False"}
             )
           for: 15m
           labels:
@@ -51,7 +57,7 @@ spec:
         - alert: FluxResourceReconcilingTooLong
           expr: |
             max by (kind, exported_namespace, name) (
-              flux_resource_info{ready="Unknown", suspended="False"}
+              {__name__=~"flux_resource_info|flux_instance_info", ready="Unknown", suspended="False"}
             )
           for: 1h
           labels:
