@@ -1,0 +1,23 @@
+apiVersion: v1
+data:
+    MINIO_IDENTITY_OPENID_CLIENT_ID: ENC[AES256_GCM,data:r16+GCmdY0rKRJf6sxXwjhZJoidNglm3,iv:c2negSd37GqnKDzza/ixxwdOwQC4AGgcog/YIIATq5w=,tag:827UpZgukfUX2n7ixlZ1Ug==,type:str]
+    MINIO_IDENTITY_OPENID_CLIENT_SECRET: ENC[AES256_GCM,data:NjEGQjD/RBxHBDg4wXy51zapsHkauIEoqbXygwJ9Md0IA1O4JTE86XgOVkM7ZaKzyF1Y/sqtUrH3AI+gM04JLt1KQF9fCNojicBHM9ZzzCT76gLInR0+vw==,iv:S3lTREid8/aRbFy1SfmyF6Z3TFTLc8xN7jbaFfWN7Aw=,tag:TSBxffYQ/djBW4OtCcehFw==,type:str]
+kind: Secret
+metadata:
+    name: minio-oidc-zitadel
+    namespace: minio
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBoU0xoclRwVXNybjlTZUxC
+            WjFFc3lVWTNpTWdvdWhnYlJlLzJyaDRpSEhZCk9uQndRNXpLaisxemVjL281THJX
+            aXdjem1MWStrd2Q0UEtmcWxxQjk4TDgKLS0tIDhsVVFZOVZhaDF4OG9kN2NtTXNm
+            bUxUR2tNaUpJT0thaHFMc0VxbGt5eW8KO/Mzba3p5L9bSVz5D91L4TzBgzempQ08
+            +R0zOrxnNbvElxNGHNtFJfK1ziCjNlr9cWkALsO+g4oth9FxlCzdGg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-02T15:47:56Z"
+    mac: ENC[AES256_GCM,data:zPJIbbzGs9/Vxp68kvdfv0x11kxr6zWs/4XUJC3Xnes0ei/PVWCj7/Gtmo4Sq9Q3LM6npaiYYljPkIwlObc82Bs930YX9mnhTbEmi3i9S5FyZhJFqBZf5imRW0QJRLKs0mTWJUjWtquMIwlHQtzduVin//WxTI/fjftXPq3eIvQ=,iv:Ab7CuDROs0/FvSQ/xYRw44KCudPK+MELECa9MR/Mrh0=,tag:JM2ansjKjA15eHhu0h0V8g==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0
