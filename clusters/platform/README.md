@@ -306,10 +306,42 @@ bootstrap \
 --apply-config=true \
 --encrypt-secrets=true \
 --helmfile-ref "git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl" \
---operator-version "0.42.1" \
+--operator-version "0.64.0" \
 --wait-for-reconciliation=true \
 --progress plain
 ```
+
+`0.64.0` since #866 (2026-12-02); the cluster was bootstrapped with `0.42.1`.
+
+#### Upgrading flux-operator
+
+The operator is the bootstrap Helm release `flux-system/flux-operator`, **not
+managed from git**, so Renovate never bumps it (it bumps only the
+`flux-operator-monitoring` tag). A Flux version in `config.yaml` that is newer
+than the operator supports leaves the FluxInstance **Stalled** while the old
+Flux keeps running. Flux 2.9.6 needs operator ≥ 0.61; with 0.42.1/0.47.0 it
+failed with `BuildFailed … eventSources/items/properties/kind/enum/-` for
+three weeks (#866). `FluxResourceNotReady` now covers the FluxInstance.
+
+```bash
+helm --kubeconfig ~/.kube/platform.sthings.lab upgrade flux-operator \
+  oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+  -n flux-system --version 0.64.0 --wait
+kubectl --kubeconfig ~/.kube/platform.sthings.lab -n flux-system annotate fluxinstance flux \
+  reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite
+```
+
+- **No `--reuse-values`.** It keeps the old chart's defaults and failed with
+  `nil pointer … service.ipFamilyPolicy`. Check `helm get values flux-operator
+  -n flux-system` first; pass what is there with `--set`.
+- Then wait for the FluxInstance to be Ready on the new Flux version, `flux get
+  all -A --status-selector ready=false` empty. Expect about a minute of
+  "artifact not found" while the new source-controller refetches.
+- Flux 2.9 enables `StrictPostBuildSubstitutions` by default: an unset
+  `${VAR}` without a default now fails the Kustomization instead of becoming
+  `""`. platform and machinery-hv opt out in `config.yaml` (#869, #872) until
+  the variables are set explicitly.
+- Keep the tag in `flux-monitoring` at the operator's version.
 
 </details>
 

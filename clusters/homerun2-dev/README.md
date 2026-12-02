@@ -222,7 +222,7 @@ dagger call -m github.com/stuttgart-things/blueprints/flux@v3.2.2 \
   --apply-config=true \
   --encrypt-secrets=true \
   --helmfile-ref "git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl" \
-  --operator-version "0.47.0" \
+  --operator-version "0.64.0" \
   --wait-for-reconciliation=true \
   --progress plain
 ```
@@ -235,8 +235,9 @@ clusters/homerun2-dev`) and `secrets.yaml` (SOPS: `git-token-auth` and
 > `blueprints/kubernetes-deployment@v1.6x flux-bootstrap`. That module still
 > exists but no longer carries the Flux functions -- they were extracted into
 > `blueprints/flux` (#143), where the entrypoint is `bootstrap`. The flags are
-> the same ones; `--operator-version` defaults to `0.47.0` here, where the older
-> runbooks pinned `0.42.1`.
+> the same ones. `--operator-version` defaults to `0.47.0` in that module
+> version; pin it explicitly. The cluster was bootstrapped with `0.47.0` and
+> has run `0.64.0` since #866 (2026-12-02): Flux 2.9.6 needs ≥ 0.61.
 
 `--branch-name` is not optional here either. It defaults to `main`, and this
 cluster was built on a branch -- without it the module commits a FluxInstance
@@ -298,6 +299,44 @@ Order matters on the way back, too: merge first, then patch the live instance to
 points at it takes the GitOps root away with it.
 
 ---
+
+### Upgrading flux-operator
+
+The operator is the bootstrap Helm release `flux-system/flux-operator`, **not
+managed from git**, so Renovate never bumps it (it bumps only the
+`flux-operator-monitoring` tag). A Flux version in `config.yaml` that is newer
+than the operator supports leaves the FluxInstance **Stalled** while the old
+Flux keeps running. Flux 2.9.6 needs operator ≥ 0.61; with 0.42.1/0.47.0 it
+failed with `BuildFailed … eventSources/items/properties/kind/enum/-` for
+three weeks (#866). `FluxResourceNotReady` now covers the FluxInstance.
+
+```bash
+helm --kubeconfig ~/.kube/homerun2-dev upgrade flux-operator \
+  oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+  -n flux-system --version 0.64.0 \
+  --set web.rbac.createRoles=false --wait
+kubectl --kubeconfig ~/.kube/homerun2-dev -n flux-system annotate fluxinstance flux \
+  reconcile.fluxcd.io/requestedAt="$(date +%s)" --overwrite
+```
+
+- **No `--reuse-values`.** It keeps the old chart's defaults and failed with
+  `nil pointer … service.ipFamilyPolicy`. Check `helm get values flux-operator
+  -n flux-system` first; pass what is there with `--set`.
+- **`--set web.rbac.createRoles=false`** on this cluster: the `flux-web`
+  release (same chart, server-only) owns `flux-web-admin`/`-user`, and the
+  ZITADEL bindings of the Flux web UI point at them. Without the flag the
+  upgrade fails on ownership. If an older operator revision still lists those
+  roles in its manifest, Helm **deletes** them on the upgrade anyway: run
+  `flux reconcile hr flux-web -n flux-system --force` right after, which
+  recreates them (machinery-hv, 2026-12-02).
+- Then wait for the FluxInstance to be Ready on the new Flux version, `flux get
+  all -A --status-selector ready=false` empty. Expect about a minute of
+  "artifact not found" while the new source-controller refetches.
+- Flux 2.9 enables `StrictPostBuildSubstitutions` by default: an unset
+  `${VAR}` without a default now fails the Kustomization instead of becoming
+  `""`. platform and machinery-hv opt out in `config.yaml` (#869, #872) until
+  the variables are set explicitly.
+- Keep the tag in `flux-monitoring` at the operator's version.
 
 ## 5. Git sources
 
