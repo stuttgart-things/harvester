@@ -36,7 +36,7 @@
 # cluster's Gateway (wildcard certificate from the OpenBao PKI, CN=sthings.lab
 # root -- platform's trust-manager bundle has it). Console:
 # https://minio-console.homerun2-dev.sthings.lab, root login from
-# ./minio-secrets.enc.yaml.
+# ./minio-secrets.enc.yaml, and since #878 phase 4 "ZITADEL (admin)" next to it.
 #
 # REQUIRES: Secret flux-system/minio-secrets (./minio-secrets.enc.yaml) with
 # MINIO_ADMIN_USER / MINIO_ADMIN_PASSWORD; cilium-gateway and cert-manager
@@ -120,6 +120,38 @@ spec:
             # os-shell, to the bitnamilegacy copy of the chart's own tag.
             global:
               imageRegistry: ""
+            # ZITADEL login for the console (#878 phase 4) NEXT TO the root
+            # user, which stays (#574). As on platform (../platform/apps/minio.yaml),
+            # but one button: client minio-homerun2-dev
+            # (zitadel-config/apps.auto.tfvars, roles minio-admin) => MinIO's
+            # built-in policy consoleAdmin; ZITADEL's role check decides who
+            # may log in. Client ID/secret: SOPS Secret minio-oidc-zitadel  # pragma: allowlist secret
+            # (./minio-oidc-zitadel.enc.yaml) as env. The console calls back
+            # on <MINIO_BROWSER_REDIRECT_URL>/oauth_callback, as registered.
+            # CA: ./minio-oidc-trust-bundle.yaml into /certs/CAs.
+            extraEnvVarsSecret: minio-oidc-zitadel  # pragma: allowlist secret -- names the Secret, holds none
+            extraEnvVars:
+              - name: MINIO_IDENTITY_OPENID_CONFIG_URL
+                value: https://zitadel.platform.sthings.lab/.well-known/openid-configuration
+              - name: MINIO_IDENTITY_OPENID_ROLE_POLICY
+                value: consoleAdmin
+              - name: MINIO_IDENTITY_OPENID_SCOPES
+                value: openid,profile,email
+              - name: MINIO_IDENTITY_OPENID_DISPLAY_NAME
+                value: ZITADEL (admin)
+              - name: MINIO_BROWSER_REDIRECT_URL
+                value: https://minio-console.homerun2-dev.sthings.lab
+            extraVolumes:
+              - name: trust-bundle
+                configMap:
+                  name: cluster-trust-bundle
+                  items:
+                    - key: trust-bundle.pem
+                      path: trust-bundle.pem
+            extraVolumeMounts:
+              - name: trust-bundle
+                mountPath: /certs/CAs
+                readOnly: true
             volumePermissions:
               image:
                 registry: docker.io

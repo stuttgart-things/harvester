@@ -220,4 +220,22 @@ apps = {
       someara  = ["flux-readonly"]
     }
   }
+  # MinIO console on homerun2-dev (#878 phase 4): the off-host store of
+  # platform's ZITADEL backup (../../homerun2-dev/minio.yaml). One button,
+  # admin only -- MinIO's built-in policy consoleAdmin (ROLE_POLICY); no
+  # read-only client: nobody needs a read-only view of a backup store. The
+  # root user stays (#574). SOPS Secret ../../homerun2-dev/minio-oidc-zitadel.enc.yaml.
+  minio-homerun2-dev = {
+    url               = "https://minio-console.homerun2-dev.sthings.lab"
+    redirect_paths    = ["/oauth_callback"]
+    post_logout_paths = ["/login"]
+    roles = {
+      "minio-admin" = "MinIO admin"
+    }
+    users = {
+      sthings = ["minio-admin"]
+      indy    = ["minio-admin"]
+      tommy   = ["minio-admin"]
+    }
+  }
 }
