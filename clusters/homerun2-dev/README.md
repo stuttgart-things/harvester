@@ -334,8 +334,9 @@ kubectl --kubeconfig ~/.kube/homerun2-dev -n flux-system annotate fluxinstance f
   "artifact not found" while the new source-controller refetches.
 - Flux 2.9 enables `StrictPostBuildSubstitutions` by default: an unset
   `${VAR}` without a default now fails the Kustomization instead of becoming
-  `""`. platform and machinery-hv opt out in `config.yaml` (#869, #872) until
-  the variables are set explicitly.
+  `""`. The variables that relied on that are set explicitly (#876), the
+  temporary opt-outs (#869, #872) are gone. Before a Flux bump, check with
+  `flux build kustomization <name> --path <src>/<path> --strict-substitute`.
 - Keep the tag in `flux-monitoring` at the operator's version.
 
 ## 5. Git sources
