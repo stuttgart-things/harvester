@@ -48,7 +48,13 @@ spec:
     # claim their workspace from (fleet-state ansible-run-defaults)
     - ../components/openebs
     # dashboards
-    - ../components/headlamp
+    # Headlamp with ZITADEL login (#878 phase 3, #842) instead of token
+    # login: the user's ID token goes to the kube-apiserver, which trusts the
+    # lab-wide client kubernetes-headlamp since vms/machinery-hv-rke2; RBAC
+    # from oidc-rbac below. CA: ./headlamp-oidc-trust-bundle.yaml, client
+    # secret: ./headlamp-oidc.enc.yaml. The admin kubeconfig stays the
+    # break-glass path.
+    - ../components/headlamp-oidc
     - ../components/flux-web
     # rbac -- ClusterRoleBindings for the lab's ZITADEL roles (#842, #878):
     # zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
@@ -163,6 +169,17 @@ spec:
       INFRA_GATEWAY_NAME: machinery-hv-sthings-gateway
       INFRA_GATEWAY_NAMESPACE: default
       INFRA_TLS_SECRET: wildcard-tls # pragma: allowlist secret
+
+      # Headlamp OIDC (component headlamp-oidc). The client ID is the
+      # lab-wide ZITADEL app kubernetes-headlamp (terraform output
+      # kubernetes_headlamp_client_id, clusters/platform/zitadel-config) --
+      # quoted, all digits; the component carries it in a block-scalar patch,
+      # never in the child's substitute map. Callback (default)
+      # https://headlamp.<INFRA_DOMAIN>/oidc-callback, registered in
+      # kubernetes_headlamps (lab.auto.tfvars).
+      HEADLAMP_OIDC_ISSUER_URL: https://zitadel.platform.sthings.lab
+      HEADLAMP_OIDC_CLIENT_ID: "402191486910922848"
+      HEADLAMP_OIDC_SCOPES: profile,email,urn:zitadel:iam:org:projects:roles
 
       # ---- fluent-bit-remote ----------------------------------------------
       FLUENT_BIT_CLUSTER_NAME: machinery-hv

@@ -27,6 +27,8 @@ resources:
   - flux-web-rbac.yaml
   # its ZITADEL client (id + secret, SOPS); without it the HelmRelease fails
   - flux-web-oidc-zitadel.enc.yaml
+  - headlamp-oidc-trust-bundle.yaml
+  - headlamp-oidc.enc.yaml
   # metrics + alerts; its token Secret (SOPS)
   - kube-prometheus-stack.yaml
   - kube-prometheus-stack-secrets.enc.yaml
