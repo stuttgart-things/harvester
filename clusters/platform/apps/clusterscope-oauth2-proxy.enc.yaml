@@ -1,0 +1,24 @@
+apiVersion: v1
+data:
+    client-id: ENC[AES256_GCM,data:YjhLkenTm/nWDHWEsDO8J39tly8EvG4t,iv:1+ziDUp5NEHbuO1kW/D0+RQzS7Cl5Ru2fymIWpB67qY=,tag:CPrkuc62+03fHb3Rq5efuw==,type:str]
+    client-secret: ENC[AES256_GCM,data:TPKjN1gHQIZvYQdR2CW8+rOFgCXmsF9YEgt24jJppIkVcdEg8iPMQH9mWnRU5UMfFYwmXX3m/2D3DKJKFbXbV96+CX30P4jjXJv+6L0Osj9AeLIEjOzxyQ==,iv:cXAWT6RCA5vfgIP1mguPAQuR3athFseM0tJw8hWs8ro=,tag:7JFe9zeLUwLi0beZh622uA==,type:str]
+    cookie-secret: ENC[AES256_GCM,data:3JgHhRal6tqX3VXS3Szl4BU1yzXpkFQ9tjwtOSr6r5UnEroqmZADFGim5ltBn0eCuqu9brcR0+INk0dO,iv:4Tbh1yWI3RuSYrLOKQI0uFkElc6D8ECFgE5p0TMZpMg=,tag:2dlWo5lVyFmj6AcB426DjA==,type:str]
+kind: Secret
+metadata:
+    name: oauth2-proxy
+    namespace: oauth2-proxy
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCNy9LTFdTZWFYeVZkY3N6
+            R2ZTenV0bUNLZU5qMEtFVTBNVjNWeUVRdnlrCkJZbUlmTGNIYWE3cDFHcVBlUmF2
+            bVJDenpscnZScVNDdkFtMHY5bmsvSkEKLS0tIEFqZU9MREhMZUJKVXJTU3gvZTR1
+            WURqTVp3S09qN0FUMUd3N1BFVmkxTjAKEbSobc1qnLr1YpJy9u78jin/EgL2eq50
+            b0kcX9gP2P5+vNT9lgCl5HJs49vbGRzBA6u2/r8FVTje6Kwkcibk0w==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-02T16:14:19Z"
+    mac: ENC[AES256_GCM,data:mXv0m+7ORtBYzphm43No8o8XtL1OkKn6NpRNnr9f10LuHWWSQ3RdUvlqdBp3oCvC+cklb44UpSyzL3SJL5sZk/5sCGgA4JmrXzxVE0B7UjRgR8apPDAIj3iB9uYqWIlxhbNc1RfZMOLR3EhPQy5yro6PNrPMI+j9RCnppyDvL7A=,iv:iZJeI0sJP+p8lOBwHm4I4nu3ZEAlUrgDKJZuOtB9r5I=,tag:ir/npN3XUxFRtmKy3OE/QA==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0
