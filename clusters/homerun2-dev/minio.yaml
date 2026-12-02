@@ -123,8 +123,9 @@ spec:
             # ZITADEL login for the console (#878 phase 4) NEXT TO the root
             # user, which stays (#574). As on platform (../platform/apps/minio.yaml),
             # but one button: client minio-homerun2-dev
-            # (zitadel-config/apps.auto.tfvars, roles minio-admin) => MinIO's
-            # built-in policy consoleAdmin; ZITADEL's role check decides who
+            # (zitadel-config/apps.auto.tfvars, roles minio-admin) => the
+            # STORED policy minio-admin (provisioning below, the content of
+            # the built-in consoleAdmin); ZITADEL's role check decides who
             # may log in. Client ID/secret: SOPS Secret minio-oidc-zitadel  # pragma: allowlist secret
             # (./minio-oidc-zitadel.enc.yaml) as env. The console calls back
             # on <MINIO_BROWSER_REDIRECT_URL>/oauth_callback, as registered.
@@ -133,8 +134,13 @@ spec:
             extraEnvVars:
               - name: MINIO_IDENTITY_OPENID_CONFIG_URL
                 value: https://zitadel.platform.sthings.lab/.well-known/openid-configuration
+              # Not the built-in consoleAdmin: MinIO checks the role's
+              # policies at startup against its stored policies and logs
+              # "policies [consoleAdmin] ... are not defined - this role may
+              # not work as expected" (2026-12-02). Platform maps to stored
+              # policies and logs nothing, so this does the same.
               - name: MINIO_IDENTITY_OPENID_ROLE_POLICY
-                value: consoleAdmin
+                value: minio-admin
               - name: MINIO_IDENTITY_OPENID_SCOPES
                 value: openid,profile,email
               - name: MINIO_IDENTITY_OPENID_DISPLAY_NAME
@@ -163,6 +169,21 @@ spec:
                 enabled: true
                 seconds: 86400
               policies:
+                # The ZITADEL admin login's policy (ROLE_POLICY above) -- the
+                # statements of MinIO's built-in consoleAdmin, stored.
+                - name: minio-admin
+                  statements:
+                    - effect: Allow
+                      actions:
+                        - admin:*
+                    - effect: Allow
+                      actions:
+                        - kms:*
+                    - effect: Allow
+                      resources:
+                        - arn:aws:s3:::*
+                      actions:
+                        - s3:*
                 - name: platform-zitadel-backup-writer
                   statements:
                     - effect: Allow
