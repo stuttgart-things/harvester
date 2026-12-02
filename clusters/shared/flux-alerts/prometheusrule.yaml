@@ -1,0 +1,86 @@
+---
+# Alerts on Flux objects and the FluxInstance that stay not-Ready (#866; the
+# platform original is ../../platform/apps/flux-alerts.yaml, from #753/#605).
+# See ./kustomization.yaml for who applies it.
+#
+# Metrics: flux-operator's flux_resource_info (one series per Flux object) and
+# flux_instance_info (the FluxInstance itself), both with kind, name,
+# exported_namespace = the object's namespace, ready = True|False|Unknown,
+# suspended, reason. Scraped through the ServiceMonitor that the cluster's
+# flux-monitoring Kustomization brings (../../<cluster>/flux-monitoring.yaml).
+#
+# Why flux_instance_info too: in #866 the FluxInstance on platform and
+# machinery-hv sat Stalled (BuildFailed, operator too old for Flux 2.9.6) for
+# three weeks while every Flux object it manages stayed Ready on the old
+# version. flux_resource_info has no FluxInstance series.
+#
+# The cluster in the text comes from Prometheus' `cluster` external label
+# (set by kube-prometheus-stack on homerun2-dev and machinery-hv); every alert
+# carries it as a label on its way to Teams as well.
+#
+# severity: warning goes the way of every warning here: Alertmanager -> the
+# cluster's omni-pitcher /pitch/alertmanager -> Teams. Picked up by Prometheus
+# without a label, the release's ruleSelector is empty.
+#
+# Grouped without `reason`: a reason that changes while the object stays
+# not-Ready (e.g. ReconciliationFailed -> DependencyNotReady) would otherwise
+# restart `for` and the alert would never fire.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flux-resources
+  namespace: monitoring
+spec:
+  groups:
+    - name: flux-resources
+      rules:
+        # Ready=False for 15m: longer than the usual retryInterval (1-2m) and
+        # timeouts, so one failed attempt during an upgrade or a cold start
+        # (dependsOn chains) does not page.
+        - alert: FluxResourceNotReady
+          expr: |
+            max by (kind, exported_namespace, name) (
+              {__name__=~"flux_resource_info|flux_instance_info", ready="False", suspended="False"}
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} not ready on {{ $externalLabels.cluster }}"
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }}
+              on {{ $externalLabels.cluster }} has been Ready=False for 15 minutes.
+              Check with `flux get all -A --status-selector ready=false` or
+              `kubectl -n {{ $labels.exported_namespace }} describe {{ $labels.kind }} {{ $labels.name }}`.
+        # Ready=Unknown means "reconciling": normal for seconds to minutes,
+        # not for an hour (a stuck HelmRelease install, a wait that never
+        # ends).
+        - alert: FluxResourceReconcilingTooLong
+          expr: |
+            max by (kind, exported_namespace, name) (
+              {__name__=~"flux_resource_info|flux_instance_info", ready="Unknown", suspended="False"}
+            )
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} reconciling for 1h on {{ $externalLabels.cluster }}"
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }}
+              on {{ $externalLabels.cluster }} has been Ready=Unknown (reconciling)
+              for 1 hour.
+        # Without the metric the two above can never fire: flux-operator or
+        # its ServiceMonitor gone, or the scrape broken.
+        - alert: FluxResourceInfoMissing
+          expr: absent(flux_resource_info)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "flux_resource_info missing on {{ $externalLabels.cluster }}"
+            description: >-
+              Prometheus on {{ $externalLabels.cluster }} has had no
+              flux_resource_info series for 30 minutes, so the Flux not-ready
+              alerts cannot fire. Check the flux-operator ServiceMonitor
+              (Kustomization flux-monitoring) and the flux-operator pod in
+              flux-system.

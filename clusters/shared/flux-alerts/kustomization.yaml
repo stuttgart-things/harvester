@@ -1,0 +1,21 @@
+---
+# Flux alerts (FluxResourceNotReady, -ReconcilingTooLong, -InfoMissing) for
+# clusters whose flux-operator is scraped by a kube-prometheus-stack in
+# `monitoring` (harvester#866). The rules: ./prometheusrule.yaml.
+#
+# Applied by:
+#   homerun2-dev, machinery-hv  Flux Kustomization flux-alerts
+#                               (../../<cluster>/flux-monitoring.yaml),
+#                               dependsOn kube-prometheus-stack
+#   platform                    not yet: still its own copy in
+#                               ../../platform/apps/flux-alerts.yaml (same
+#                               rules, "on platform" in the text, as platform's
+#                               Prometheus has no `cluster` external label)
+#
+# Its own Kustomization, not part of the stack: PrometheusRule is a CRD the
+# kube-prometheus-stack chart installs (same reason as ../cronjob-alerts).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - prometheusrule.yaml

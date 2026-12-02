@@ -1,0 +1,86 @@
+---
+# Flux metrics, dashboards and alerts on homerun2-dev (harvester#866). Same setup as
+# platform (../platform/apps/flux-monitoring.yaml + flux-alerts.yaml), which
+# until #866 was the only cluster with Flux metrics: a stalled FluxInstance or
+# a failing Kustomization here paged nobody.
+#
+# - GitRepository flux-operator-monitoring: config/monitoring of the
+#   flux-operator release that runs here. PodMonitor on the controllers
+#   (http-prom), ServiceMonitor on the operator (flux_resource_info,
+#   flux_instance_info), dashboards "Flux Performance" and "Flux Kubernetes
+#   API Performance" (ConfigMap, grafana_dashboard: "1").
+# - Kustomization flux-monitoring: applies it into flux-system.
+# - Kustomization flux-alerts: ../shared/flux-alerts (PrometheusRule).
+#
+# Keep the tag at the operator's version (flux-system/flux-operator image).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-operator-monitoring
+  namespace: flux-system
+spec:
+  interval: 12h
+  url: https://github.com/controlplaneio-fluxcd/flux-operator
+  ref:
+    tag: v0.64.0 # datasource=github-tags depName=controlplaneio-fluxcd/flux-operator
+  ignore: |
+    /*
+    !/config/monitoring/
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-monitoring
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  dependsOn:
+    - name: kube-prometheus-stack # the monitoring.coreos.com CRDs
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-operator-monitoring
+  path: ./config/monitoring
+  # The monitors select flux-system themselves; the dashboard ConfigMap has no
+  # namespace upstream. Grafana's sidecar searches all namespaces.
+  targetNamespace: flux-system
+  patches:
+    # Upstream selects app.kubernetes.io/name: flux-operator. The flux-web
+    # release (same chart, --web-server-only) carries that label too and has
+    # its own :8080 metrics, so it would be scraped as a second operator.
+    # Only the operator release.
+    - target:
+        kind: ServiceMonitor
+        name: flux-operator
+      patch: |-
+        - op: add
+          path: /spec/selector/matchLabels/app.kubernetes.io~1instance
+          value: flux-operator
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-alerts
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: infrastructure
+spec:
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  prune: true
+  wait: true
+  dependsOn:
+    - name: kube-prometheus-stack
+  sourceRef:
+    kind: GitRepository
+    # this repository
+    name: flux-system
+  path: ./clusters/shared/flux-alerts
