@@ -1,0 +1,20 @@
+apiVersion: storage.stuttgart-things.com/v1alpha1
+kind: MinioBucket
+metadata:
+  name: phil
+  annotations:
+    stuttgart-things.com/management-cluster: machinery
+    stuttgart-things.com/source-path: clusters/labda/vsphere/machinery-orders-xrs/minio-phil.yaml
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  providerConfigRef:
+    name: minio-labda
+  bucketName: phil
+  region: us-east-1
+  deletionPolicy: Orphan
+  access:
+  - name: writer
+    scope: bucket
+    connectionSecret:
+      name: phil
+      namespace: default
