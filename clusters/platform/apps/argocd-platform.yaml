@@ -141,17 +141,19 @@ spec:
     # oauth2-proxy.yaml) takes the hostnames tekton.<fqdn> and
     # machinery.<fqdn>. Two HTTPRoutes for one hostname conflict, and the
     # catalog AppSets (argocd platforms/cicd) have no switch for the route
-    # alone, so a cluster label turns it off, through templatePatch:
-    # Through helm PARAMETERS (--set, which wins over valuesObject), NOT a
-    # patch inside valuesObject: that field is a RawExtension, and Argo CD
-    # refuses it ("unable to find api field in struct RawExtension", #898).
-    #   cicd-platform/tekton-dashboard-httproute: 'false' -> the route
-    #     Application stays, renders --set httpRoutes=null (no routes) and
-    #     prunes the route
-    #     (deleting the Application would orphan it: no finalizer, and the
-    #     AppSet has preserveResourcesOnDeletion);
-    #   cicd-platform/machinery-httproute: 'false' -> --set
-    #     httpRoute.enabled=false in the machinery app-of-apps. The package (machinery-
+    # alone, so a cluster label turns it off:
+    #   cicd-platform/tekton-dashboard-httproute: 'false' -> the cluster
+    #     drops out of the AppSet's selector (as with cicd-platform/tekton).
+    #     Its route Application is deleted and, because of
+    #     preserveResourcesOnDeletion, the HTTPRoute is LEFT BEHIND: delete
+    #     it once by hand. No "empty" render instead: the chart's schema
+    #     requires httpRoutes and rejects null and {} (#899 -> #900);
+    #   cicd-platform/machinery-httproute: 'false' -> templatePatch with
+    #     helm parameter (--set) httpRoute.enabled=false in the machinery
+    #     app-of-apps -- parameters, NOT a patch inside valuesObject: that is
+    #     a RawExtension and Argo CD refuses it (#898 -> #899). Its
+    #     -httproute child Application goes; the route has no finalizer and
+    #     is LEFT BEHIND as well: delete it once by hand. The package (machinery-
     #     kustomize v1.13.2) ships no route of its own.
     # Clusters without the labels are unchanged. Drop this once the catalog
     # has the switch itself. Regex name: in the source the child is still
@@ -169,16 +171,11 @@ spec:
                 name: tekton-dashboard-httproute-cicd
               patch: |
                 - op: add
-                  path: /spec/templatePatch
-                  value: |
-                    {{- if eq (index .metadata.labels "cicd-platform/tekton-dashboard-httproute" | default "") "false" }}
-                    spec:
-                      source:
-                        helm:
-                          parameters:
-                            - name: httpRoutes
-                              value: "null"
-                    {{- end }}
+                  path: /spec/generators/0/clusters/selector/matchExpressions/-
+                  value:
+                    key: cicd-platform/tekton-dashboard-httproute
+                    operator: NotIn
+                    values: ["false"]
             - target:
                 kind: ApplicationSet
                 name: machinery-cicd
