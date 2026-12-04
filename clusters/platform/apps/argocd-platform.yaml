@@ -142,12 +142,16 @@ spec:
     # machinery.<fqdn>. Two HTTPRoutes for one hostname conflict, and the
     # catalog AppSets (argocd platforms/cicd) have no switch for the route
     # alone, so a cluster label turns it off, through templatePatch:
+    # Through helm PARAMETERS (--set, which wins over valuesObject), NOT a
+    # patch inside valuesObject: that field is a RawExtension, and Argo CD
+    # refuses it ("unable to find api field in struct RawExtension", #898).
     #   cicd-platform/tekton-dashboard-httproute: 'false' -> the route
-    #     Application stays, renders httpRoutes: [] and prunes the route
+    #     Application stays, renders --set httpRoutes=null (no routes) and
+    #     prunes the route
     #     (deleting the Application would orphan it: no finalizer, and the
     #     AppSet has preserveResourcesOnDeletion);
-    #   cicd-platform/machinery-httproute: 'false' -> httpRoute.enabled:
-    #     false in the machinery app-of-apps. The package (machinery-
+    #   cicd-platform/machinery-httproute: 'false' -> --set
+    #     httpRoute.enabled=false in the machinery app-of-apps. The package (machinery-
     #     kustomize v1.13.2) ships no route of its own.
     # Clusters without the labels are unchanged. Drop this once the catalog
     # has the switch itself. Regex name: in the source the child is still
@@ -171,8 +175,9 @@ spec:
                     spec:
                       source:
                         helm:
-                          valuesObject:
-                            httpRoutes: []
+                          parameters:
+                            - name: httpRoutes
+                              value: "null"
                     {{- end }}
             - target:
                 kind: ApplicationSet
@@ -185,9 +190,9 @@ spec:
                     spec:
                       source:
                         helm:
-                          valuesObject:
-                            httpRoute:
-                              enabled: false
+                          parameters:
+                            - name: httpRoute.enabled
+                              value: "false"
                     {{- end }}
   postBuild:
     substitute:
