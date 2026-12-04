@@ -1,0 +1,63 @@
+---
+# ZITADEL login in front of the Tekton Dashboard and machinery on
+# crossplane-mgmt (#878 phase 5): neither has a login of its own. argocd
+# catalog infra/oauth2-proxy (app-of-apps), one proxy per app, both in
+# namespace oauth2-proxy on crossplane-mgmt:
+#   * client oauth2-proxy-crossplane-mgmt (ZITADEL project kubernetes,
+#     terraform kubernetes_oauth2_proxies in ../zitadel-config) -- who may log
+#     in: users with a k8s-admin/-edit/-view role (project role check);
+#   * Secret oauth2-proxy via ESO (vault-crossplane-mgmt) from the OpenBao
+#     entry crossplane-mgmt/oauth2-proxy (../openbao/app-secrets): client-id,
+#     client-secret, cookie-secret. Cookie for .crossplane-mgmt.sthings.lab,
+#     so one login opens both;
+#   * CA: cluster-trust-bundle (trust-manager Bundle, every namespace);
+#   * the AppSets' own routes are switched off by the labels in
+#     ./crossplane-mgmt.yaml (templatePatch in ../apps/argocd-platform.yaml).
+# Without ZITADEL (it runs on platform):
+#   kubectl -n tekton-pipelines port-forward svc/tekton-dashboard 9097
+#   kubectl -n machinery port-forward svc/machinery 8080
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: oauth2-proxy-crossplane-mgmt
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/stuttgart-things/argocd.git
+    # renovate: datasource=github-tags depName=stuttgart-things/argocd
+    targetRevision: v0.129.0
+    path: infra/oauth2-proxy/install
+    helm:
+      valuesObject:
+        catalog:
+          targetRevision: v0.129.0
+        project: crossplane-mgmt
+        destination:
+          server: https://192.168.10.108:6443
+          namespace: oauth2-proxy
+        issuer: https://zitadel.platform.sthings.lab
+        cookieDomain: .crossplane-mgmt.sthings.lab
+        gateway:
+          name: crossplane-mgmt-gateway
+          namespace: default
+        instances:
+          - name: tekton-oauth2-proxy
+            hostname: tekton.crossplane-mgmt.sthings.lab
+            upstream: http://tekton-dashboard.tekton-pipelines.svc.cluster.local:9097
+          - name: machinery-oauth2-proxy
+            hostname: machinery.crossplane-mgmt.sthings.lab
+            upstream: http://machinery.machinery.svc.cluster.local:8080
+        externalSecrets:
+          enabled: true
+          secretStore:
+            kind: ClusterSecretStore
+            name: vault-crossplane-mgmt
+          remoteKey: oauth2-proxy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -70,6 +70,11 @@ spec:
     cicd-platform/crossplane: 'true'     # → appset-crossplane (+ configs/functions/provider-configs/providers)
     cicd-platform/tekton: 'true'         # → appset-tekton (+ config, dashboard-httproute)
     cicd-platform/machinery: 'true'      # → machinery-cicd (resource dashboard + gRPC ResourceService)
+    # Tekton dashboard + machinery UI sit behind oauth2-proxy (ZITADEL login,
+    # ./crossplane-mgmt-oauth2-proxy.yaml, #878): the AppSets' own routes off
+    # (templatePatch in ../apps/argocd-platform.yaml).
+    cicd-platform/tekton-dashboard-httproute: 'false'
+    cicd-platform/machinery-httproute: 'false'
     cicd-platform/kro: 'false'           # → appset-kro
     cicd-platform/dapr: 'false'          # → appset-dapr
     cicd-platform/kargo: 'false'         # → appset-kargo (+ httproute)
