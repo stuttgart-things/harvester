@@ -98,3 +98,10 @@ kubernetes_oauth2_proxies = {
     "https://machinery.crossplane-mgmt.sthings.lab",
   ]
 }
+
+# rancher project (#878 phase 6, LabUL stuttgart-things#5089): Rancher on
+# platform. The Rancher side is ../rancher-oidc (rancher2 provider):
+# genericoidc + group -> global role bindings. Local admin stays.
+ranchers = {
+  "rancher-platform" = "https://rancher.platform.sthings.lab"
+}

@@ -50,6 +50,15 @@ argocd_roles = {
   someara  = ["argocd-reader"]
 }
 
+# rancher project (#878 phase 6). Admins only: Rancher's global role admin
+# is admin on every downstream cluster, Harvester included. rancher-user
+# (user-base) exists for later. The local admin stays as emergency access.
+rancher_roles = {
+  sthings = ["rancher-admin"]
+  indy    = ["rancher-admin"]
+  tommy   = ["rancher-admin"]
+}
+
 # Kubernetes logins (#840, as LabUL #4879): lab-wide, a role here applies on
 # every cluster whose apiserver trusts ZITADEL (ClusterRoleBindings to
 # zitadel:<role> from the oidc-rbac component, #842). Mirrors the portal
