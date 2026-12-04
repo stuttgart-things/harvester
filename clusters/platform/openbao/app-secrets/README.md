@@ -46,13 +46,14 @@ One mount per workload cluster.
 > `terraform.tfvars.sops.json`; the values are still in the git history of that
 > file. The examples below that name `tabletennis` describe the pattern.
 
-`crossplane-mgmt` has one mount of its own with one entry (harvester#753):
+`crossplane-mgmt` has one mount of its own with two entries (harvester#753, #878):
 
 | Entry | Property | Read by |
 |---|---|---|
 | `crossplane-mgmt/observability` | `grafana-admin-user`, `grafana-admin-password`, `alertmanager-webhook-token` | kube-prometheus-stack on crossplane-mgmt, through `vault-crossplane-mgmt` (`../../../crossplane-mgmt/eso-store.yaml`) |
+| `crossplane-mgmt/oauth2-proxy` | `oauth2-proxy-client-id`, `oauth2-proxy-client-secret` (ZITADEL client `oauth2-proxy-crossplane-mgmt`, `terraform output` in `../../zitadel-config`), `oauth2-proxy-cookie-secret` (32 random bytes, base64) | the oauth2-proxies in front of Tekton and machinery on crossplane-mgmt (`../../clusters/crossplane-mgmt-oauth2-proxy.yaml`, #878) |
 
-Policy `read-crossplane-mgmt` grants `read` on it; the `eso` role in
+Policy `read-crossplane-mgmt` grants `read` on both; the `eso` role in
 `clusters/crossplane-mgmt/openbao` names it.
 
 > [!IMPORTANT]
