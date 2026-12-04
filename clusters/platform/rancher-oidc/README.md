@@ -16,9 +16,9 @@ binding per ZITADEL role.
 
 **The local admin stays** as emergency access (#574): enabling an external
 provider does not turn off local login. ZITADEL runs on this same cluster, so
-when platform's ZITADEL is down, only `admin` with the local password gets in
-(password: `BOOTSTRAP_PASSWORD` in `../apps/rancher-secrets.enc.yaml`, tested
-2026-12-04).
+when platform's ZITADEL is down, only `admin` with the local password gets in.
+It is the key `BOOTSTRAP_PASSWORD` of `../apps/rancher-secrets.enc.yaml`
+(tested 2026-12-04).
 
 Rancher trusts ZITADEL's certificate already: the sthings.lab root is in its
 `SSL_CERT_DIR` (`/etc/rancher/ssl`; discovery 200 from inside the pod,
