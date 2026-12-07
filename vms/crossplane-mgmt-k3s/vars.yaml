@@ -43,6 +43,8 @@ create_root_cert: false
 # authentication-config.yaml next to this one (--src is mounted at /src) is
 # copied to /etc/rancher/k3s/authn/authentication-config.yaml as it is. Before
 # writing it the role checks that the node reaches and trusts the issuer.
-# k3s-config.yaml gains kube-apiserver-arg authentication-config=...; that
-# change re-runs the install script, which restarts k3s (first run only).
+# k3s-config.yaml gains kube-apiserver-arg authentication-config=...; the
+# install script skips the restart for a config-only change, the role
+# restarts k3s itself since 2026.12.07-1 (k3s_restart_on_config_change,
+# deploy-configure-rke#63) and waits for /readyz.
 k3s_authentication_config_src: /src/authentication-config.yaml

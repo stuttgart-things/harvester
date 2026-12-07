@@ -12,7 +12,7 @@ file as on the RKE2 clusters (`../homerun2-dev-rke2/`): issuer
 `https://zitadel.platform.sthings.lab`, audiences = the lab-wide client IDs
 `kubernetes` (kubelogin) and `kubernetes-headlamp`. Users become
 `zitadel:<email>`, their roles in project `kubernetes` the groups
-`zitadel:k8s-admin|edit|view`. k3s support: sthings-rke 26.1207.1602
+`zitadel:k8s-admin|edit|view`. k3s support: sthings-rke 26.1207.1603
 (deploy-configure-rke#59).
 
 RBAC: Argo CD Application `oidc-rbac-crossplane-mgmt` on platform
@@ -73,7 +73,8 @@ ssh sthings@192.168.10.108 'sudo k3s etcd-snapshot save --name pre-oidc-841'
 
 **First run: with a restart.** `k3s-config.yaml` gains
 `kube-apiserver-arg: ["authentication-config=/etc/rancher/k3s/authn/authentication-config.yaml"]`,
-so the role re-runs the k3s install script, which restarts k3s. Single node: the
+so the role re-runs the k3s install script and then restarts k3s itself (the
+script skips the restart for a config-only change). Single node: the
 API is gone for about a minute, workloads keep running (the Argo CD sync from
 platform retries).
 
@@ -93,11 +94,13 @@ dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible
   --progress plain -vv
 ```
 
-**Check that k3s really restarted** -- the role does NOT restart it today
-(stuttgart-things/deploy-configure-rke#63): the install script skips the
-start when only `k3s-config.yaml` changed ("No change detected so skipping
-service start"). If `ActiveEnterTimestamp` is older than the run, restart by
-hand:
+**Check that k3s really restarted.** The install script skips the start
+when only `k3s-config.yaml` changed ("No change detected so skipping service
+start"). Since sthings-rke 26.1207.1603 (role 2026.12.07-1,
+deploy-configure-rke#63) the role restarts k3s itself (`Restart k3s to load
+the changed config`) and waits for `/readyz`; the first run here, with
+26.1207.1602, needed a manual restart. If `ActiveEnterTimestamp` is still
+older than the run, restart by hand:
 
 ```bash
 ssh sthings@192.168.10.108 'systemctl show k3s -p ActiveEnterTimestamp; sudo journalctl -u k3s --since "-15min" | grep -c authentication-config'

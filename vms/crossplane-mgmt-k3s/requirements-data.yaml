@@ -1,8 +1,10 @@
 ---
 # dagger's format (blueprints vm execute-ansible), not ansible-galaxy's. As
 # ../homerun2-dev-rke2/requirements-data.yaml.
-# sthings-rke 26.1207.1602+: k3s_authentication_config_src and the issuer +
-# version check for k3s (deploy-configure-rke#59, #62, role 2026.12.07).
+# sthings-rke 26.1207.1603+: k3s_authentication_config_src + issuer check
+# (deploy-configure-rke#59, #62) and the k3s restart after a config change
+# (#63, #64, role 2026.12.07-1; first real run: platform 2026-12-07).
+# 26.1207.1602 (the first run here) wrote the config without restarting k3s.
 gitCollections:
   community.crypto: 3.1.1
   community.general: 12.5.0
@@ -12,5 +14,5 @@ gitCollections:
   ansible.netcommon: 8.4.0
 
 artifactCollections:
-  - https://github.com/stuttgart-things/ansible/releases/download/sthings-rke-26.1207.1602/sthings-rke-26.1207.1602.tar.gz
+  - https://github.com/stuttgart-things/ansible/releases/download/sthings-rke-26.1207.1603/sthings-rke-26.1207.1603.tar.gz
   - https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.923.1355/sthings-container-26.923.1355.tar.gz
