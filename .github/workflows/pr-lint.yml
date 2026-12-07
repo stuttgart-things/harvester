@@ -8,6 +8,9 @@ on:
     paths:
       - "clusters/**"
       - "system-inventory/**"
+      # Backstage entities and the catalog index (harvester#841)
+      - "catalog/**"
+      - ".backstage/**"
       - ".pre-commit-config.yaml"
       - ".github/workflows/pr-lint.yml"
     types:
