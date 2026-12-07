@@ -27,6 +27,11 @@ spec:
     # renovate: datasource=github-tags depName=stuttgart-things/argocd
     targetRevision: v0.129.0
     path: infra/oidc-rbac/rbac
+    # An explicit helm block: without one, Argo CD's source detection hands the
+    # chart to the argocd-vault-plugin CMP, which fails ("CMP processing
+    # failed", 2026-12-07). Every other catalog Application here has one.
+    helm:
+      releaseName: oidc-rbac
   destination:
     server: https://192.168.10.108:6443
   syncPolicy:
