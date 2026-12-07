@@ -491,6 +491,22 @@ hosts:
         url: http://wled-matrix.sthings.lab
         description: The device's own web UI and JSON API.
 
+  - system: sthings-tv-strip
+    hostname: sthings-tv-strip
+    ip: 192.168.10.137
+    kind: host
+    description: >-
+      Philips Hue Bridge v2 (BSB002, MAC ec:b5:fa:96:e1:51, static lease)
+      with a Hue Play light strip paired over Zigbee (light 2 "Office
+      Strip", room "Office"). Set up locally via the v1 REST API; the
+      workstation's API key is in ~/.config/hue/key.
+    services:
+      - name: Hue REST API
+        url: http://192.168.10.137/api
+        description: >-
+          Local Hue API (v1 under /api, CLIP v2 under https /clip/v2);
+          needs an app key created with the bridge's link button.
+
   # ---------------------------------------------------------------------------
   # machinery-hv: Crossplane management cluster (ClusterStack), RKE2 VM.
   # clusters/machinery-hv/README.md, static lease in docs/install.md.

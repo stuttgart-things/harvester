@@ -19,7 +19,7 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 
 ## All hosts
 
-31 addresses in the inventory, sorted by IP.
+32 addresses in the inventory, sorted by IP.
 
 | Hostname | IP | Kind | System | Cluster | Harvester VM |
 |---|---|---|---|---|---|
@@ -45,6 +45,7 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 | `matrix` | 192.168.10.120 | host | matrix | - | - |
 | `wled-matrix` | 192.168.10.123 | host | wled-matrix | - | - |
 | `eli` | 192.168.10.135 | host | eli | - | yes |
+| `sthings-tv-strip` | 192.168.10.137 | host | sthings-tv-strip | - | - |
 | `harvester-vip` | 192.168.10.139 | host | harvester | harvester | - |
 | `ollama-gpu` | 192.168.10.147 | host | ollama-gpu | - | yes |
 | `platform` | 192.168.10.160 | k3s-cluster | platform-sthings | platform | - |
@@ -205,6 +206,11 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 - **`edge-log-sink`** 192.168.8.23: Cilium LB address of the firmware's log sink (clusters/sthings-edge/log-sink), own pool with exactly this IP. The piezo board sends its diagnostic log here directly, without a name.
     - log sink (UDP) (`192.168.8.23:9000`): One JSON line per event over UDP (zaehlwerk-firmware ADR-0004); one file per session and per game. The viewer is log-sink.edge.sthings.lab on edge-gateway.
 - **`sthings-edge-kiosk`** 192.168.10.111: The sthings-edge box (MAC 00:e0:4c:0a:f6:ff) when it boots in SthingsNet: role `kiosk` (detected from the gateway), Firefox kiosk with the homerun2-dev tabs, k3s skipped. See clusters/sthings-edge/README.md.
+
+### sthings-tv-strip
+
+- **`sthings-tv-strip`** 192.168.10.137: Philips Hue Bridge v2 (BSB002, MAC ec:b5:fa:96:e1:51, static lease) with a Hue Play light strip paired over Zigbee (light 2 "Office Strip", room "Office"). Set up locally via the v1 REST API; the workstation's API key is in ~/.config/hue/key.
+    - Hue REST API (`192.168.10.137`): Local Hue API (v1 under /api, CLIP v2 under https /clip/v2); needs an app key created with the bridge's link button.
 
 ### wled-matrix
 
