@@ -6,8 +6,8 @@
 # No client keys: those stay in the admin kubeconfigs (secrets/, #574).
 #
 # A cluster goes in here once its apiserver trusts ZITADEL (#842; k3s:
-# deploy-configure-rke#59, crossplane-mgmt since 2026-12-07). platform and
-# app-dev-hv are still to come; each will be one more entry.
+# deploy-configure-rke#59, crossplane-mgmt since 2026-12-07; app-dev-hv,
+# built by Rancher, since 2026-12-07, #914). platform is still to come.
 # Refresh an entry (new server or cluster CA after a rebuild) from the admin
 # kubeconfig -- only its clusters[] entry is read:
 #
@@ -21,7 +21,8 @@
 #                   IP and the short host name. The IP is a static lease
 #                   (system-inventory/inventory.yaml); a rebuilt VM with a new
 #                   IP needs this entry refreshed.
-#   authnConfig     the apiserver's AuthenticationConfiguration (#842). Its
+#   authnConfig     the apiserver's AuthenticationConfiguration (#842), or a
+#                   ConfigMap carrying it as authentication-config.yaml. Its
 #                   issuer, client ID and ZITADEL CA must match the lab-wide
 #                   one (--authn-config), the generator checks that.
 #   certificateAuthority  the cluster CA (rke2-server-ca / k3s server-ca), PEM.
@@ -67,4 +68,19 @@ clusters:
       BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUK7Qb4QsCOL2jwcuCCfeI
       VykZnKcwCgYIKoZIzj0EAwIDRwAwRAIge6nw8HkHOhpYqAlPjp7Qr+/C2KuqYvEw
       oWfZmtFVmB4CIFQQKAsGVWbW/F6EbjESRCJy7wvY8R0ByQHa3q+AqZES
+      -----END CERTIFICATE-----
+  app-dev-hv:
+    server: https://192.168.10.176:6443
+    # Rancher writes it to the node from this ConfigMap (#913, #914).
+    authnConfig: clusters/platform/clusters/app-dev-hv-oidc-authn.yaml
+    certificateAuthority: |
+      -----BEGIN CERTIFICATE-----
+      MIIBdjCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy
+      dmVyLWNhQDE3OTA1OTY0NzYwHhcNMjYwOTI4MTA1NDM2WhcNMzYwOTI1MTA1NDM2
+      WjAjMSEwHwYDVQQDDBhrM3Mtc2VydmVyLWNhQDE3OTA1OTY0NzYwWTATBgcqhkjO
+      PQIBBggqhkjOPQMBBwNCAASFzR0VWem81P+xr7qyVylQ7uHsoL4KIir065jumr9d
+      s/LWdg2l28DSsUnT4jBJsp4y3i48iBhk2YEyzd0rCvJ2o0IwQDAOBgNVHQ8BAf8E
+      BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUrbgFWliQg8VWNKnYnXZA
+      sYWeAx0wCgYIKoZIzj0EAwIDRwAwRAIgGFObsGUjjqEeyNxKbuc6c5R6c7JeRJS4
+      IEl0Ru1yRzUCIH5sMH57iLBCZUob3XdY6OqGje1hMas956jPGDpmFH3b
       -----END CERTIFICATE-----

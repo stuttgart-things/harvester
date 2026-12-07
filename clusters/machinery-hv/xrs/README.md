@@ -71,6 +71,36 @@ address, the same OpenBao mounts and the same Argo CD registration.
 | `app-dev-hv.yaml` | yes | the first order (2026-09-28), admin credential as creator; homerun2 + tabletennis; Gateway API CRDs incl. experimental TLSRoute via `platform.cni.gatewayAPI.chart.name: gateway-api-crds-tlsroute` (harvester#671); OIDC logins from ZITADEL via `rancher.machineGlobalConfig.kube-apiserver-arg` + `rancher.clusterSpec.rkeConfig.machineSelectorFiles` (harvester#841) |
 | `app-dev-hv-backup.yaml` | yes | app-dev-hv's CNPG backup bucket |
 
+## OIDC on app-dev-hv (2026-12-07, harvester#841)
+
+ZITADEL logins on app-dev-hv's kube-apiserver. Rancher owns its k3s config,
+so both pieces come through Rancher:
+
+1. **#913** (no effect on the cluster): ConfigMap
+   `fleet-default/app-dev-hv-oidc-authn` on platform with the
+   AuthenticationConfiguration (same as crossplane-mgmt) and the annotation
+   `rke.cattle.io/object-authorized-for-clusters: app-dev-hv` -- without it
+   Rancher skips the file silently and the apiserver would not start. RBAC:
+   Argo CD `oidc-rbac-app-dev-hv`, checked by impersonation (admin/edit all,
+   view no Secrets/create, no role nothing).
+2. **#914** (restarts k3s): `spec.rancher.machineGlobalConfig.kube-apiserver-arg`
+   + `spec.rancher.clusterSpec.rkeConfig.machineSelectorFiles` in
+   `app-dev-hv.yaml`. Before: both composition stages rendered with crossplane
+   v2.4.1 against the live state (only the RancherCluster and the
+   provisioning Cluster change, by these two keys; the HarvesterConfig does
+   not, so no new machine), Rancher webhook dry run, etcd snapshot
+   `pre-oidc-841-app-dev-hv-app-dev-hv-pool1-tnqpd-rzd45-1796657848`.
+
+Run: merged 15:37:40 UTC, `flux reconcile ks machinery-hv-xrs` (1h
+interval), provisioning Cluster updated 10 s later, Rancher restarted k3s at
+15:38:19, `/readyz` ok within 17 s. File on the node 0600 with the
+ConfigMap's hash, flag in `config.yaml.d`, same machine (70d), Rancher
+ready, 0 broken pods, 0 `oidc.go` errors, a forged token 401 through the JWT
+authenticator.
+
+Rollback: remove the arg first, then the file (an apiserver whose flag
+points at a missing file does not start).
+
 ## Build log: demo-hv (2026-09-30, harvester#309 block 4)
 
 The first order with the scoped identity `crossplane-machinery` and

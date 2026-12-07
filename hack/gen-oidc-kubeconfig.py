@@ -80,8 +80,15 @@ def rel(path):
 
 
 def authn_settings(path):
-    """Issuer URL, kubelogin client ID (first audience) and issuer CA (PEM)."""
+    """Issuer URL, kubelogin client ID (first audience) and issuer CA (PEM).
+
+    Also takes a ConfigMap whose data `authentication-config.yaml` holds the
+    config -- app-dev-hv's, which Rancher writes to the node
+    (clusters/platform/clusters/app-dev-hv-oidc-authn.yaml).
+    """
     cfg = yaml.safe_load(pathlib.Path(path).read_text())
+    if cfg.get("kind") == "ConfigMap":
+        cfg = yaml.safe_load((cfg.get("data") or {}).get("authentication-config.yaml") or "{}") or {}
     if cfg.get("kind") != "AuthenticationConfiguration":
         sys.exit(f"{path}: not an AuthenticationConfiguration")
     issuer = cfg["jwt"][0]["issuer"]
