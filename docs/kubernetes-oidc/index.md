@@ -148,6 +148,7 @@ for K in ~/.kube/homerun2-dev ~/.kube/machinery-hv; do
     --exec-interactive-mode=IfAvailable --exec-command=kubectl --exec-arg=oidc-login --exec-arg=get-token \
     --exec-arg=--oidc-issuer-url=https://zitadel.platform.sthings.lab \
     --exec-arg=--oidc-client-id=402191486910857312 --exec-arg=--grant-type=device-code \
+    --exec-arg=--skip-open-browser \
     --exec-arg=--certificate-authority=$HOME/.config/zitadel/ca-harvester.pem \
     --exec-arg=--oidc-extra-scope=email --exec-arg=--oidc-extra-scope=urn:zitadel:iam:org:project:roles \
     --exec-arg=--oidc-extra-scope=offline_access
@@ -168,6 +169,11 @@ The extra scopes matter:
 - `email` gives the username.
 - `urn:zitadel:iam:org:project:roles` puts your `k8s-*` roles into the token.
   Without it you have no groups and no rights.
+- `--skip-open-browser`: without it kubelogin opens a browser by itself, even
+  with the device code flow (the `[authcode]` label in `--help` is
+  misleading). On the workstation that is a Chromium-based browser that does
+  not trust the sthings.lab CA, and the login hangs. With the flag kubelogin
+  only prints the URL.
 - `offline_access` gives a refresh token, so you log in again only when it
   expires.
 
@@ -184,8 +190,9 @@ kubectl --kubeconfig ~/.kube/homerun2-dev --context homerun2-dev-zitadel auth wh
 ```
 
 The first call prints a URL (`https://zitadel.platform.sthings.lab/device`) and
-a code. Open the URL in any browser, enter the code, and log in with your
-ZITADEL user. kubectl then answers:
+a code. kubelogin does not open a browser (`--skip-open-browser`). Open the
+URL yourself in your usual browser, the one that trusts the sthings.lab CA,
+enter the code, and log in with your ZITADEL user. kubectl then answers:
 
 ```text
 ATTRIBUTE   VALUE
@@ -244,6 +251,7 @@ READMEs:
 | `unknown command "oidc-login" for "kubectl"` | kubelogin not in `PATH` as `kubectl-oidc_login` | [install it](#1-install-kubelogin) |
 | `Please enter Username:` / `Please enter Password:` | the context's user `zitadel-harvester` is not in **this** kubeconfig file: `set-credentials` went to another file (for example a `KUBECONFIG` from the shell profile) | re-run [step 3](#3-add-a-zitadel-user-and-a-context-to-the-kubeconfig) with `--kubeconfig`; drop the stray entry with `kubectl --kubeconfig <file> config delete-user zitadel-harvester` |
 | `error: the selfsubjectreviews API is not enabled in the cluster or you do not have permission to call it` | follow-up of a login that never happened (the empty username/password above), not a cluster problem | see the row above |
+| terminal fills with Chromium output (`vaInitialize failed`, `ozone-platform=wayland`, `handshake failed ... net_error -202`), login hangs | kubelogin opened a browser by itself, one without the sthings.lab CA (`-202` = `ERR_CERT_AUTHORITY_INVALID`) | add `--exec-arg=--skip-open-browser` to the user entry (re-run [step 3](#3-add-a-zitadel-user-and-a-context-to-the-kubeconfig)), then open the printed URL in your usual browser |
 | `x509: certificate signed by unknown authority` from kubelogin | the CA file is missing or wrong | [step 2](#2-trust-the-sthingslab-root-ca); check the path in `--certificate-authority` |
 | `invalid_client` | wrong client ID (for example the Headlamp client) | client ID `402191486910857312` |
 | `error: You must be logged in to the server (Unauthorized)` | the cluster has no OIDC yet (k3s, see the [status](#status-per-cluster)), or the token is expired or broken | use the admin kubeconfig there; otherwise `kubectl oidc-login clean` and log in again |
