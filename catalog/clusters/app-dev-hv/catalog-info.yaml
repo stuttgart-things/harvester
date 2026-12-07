@@ -4,8 +4,8 @@
 # Why catalog/clusters/ and not clusters/, and how it gets ingested:
 # catalog/clusters/README.md.
 #
-# No "kubeconfig (OIDC)" link: k3s, the apiserver takes no ZITADEL logins yet
-# (stuttgart-things/deploy-configure-rke#59). How to add it: README.md.
+# "kubeconfig (OIDC)": ZITADEL logins since 2026-12-07 -- Rancher writes the
+# apiserver authentication config (harvester#913, #914).
 #
 # No dependsOn: the node is a Rancher machine-pool VM
 # (app-dev-hv-pool1-<random>), renamed whenever Rancher replaces it, so a
@@ -24,6 +24,12 @@ metadata:
     - url: https://schmetterpause.app-dev-hv.sthings.lab
       title: schmetterpause
       icon: dashboard
+    - url: https://backstage.platform.sthings.lab/docs/default/system/harvester/kubernetes-oidc/#app-dev-hv
+      title: kubeconfig (OIDC)
+      icon: docs
+    - url: https://stuttgart-things.github.io/harvester/docs/kubernetes-oidc/harvester/app-dev-hv.yaml
+      title: kubeconfig (OIDC) download
+      icon: docs
     - url: https://github.com/stuttgart-things/harvester/blob/main/clusters/machinery-hv/xrs/app-dev-hv.yaml
       title: ClusterStack order
       icon: github
