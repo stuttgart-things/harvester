@@ -26,6 +26,8 @@ nav:
   - Guides:
       - Workstation setup: workstation.md
       - SOPS + age: sops.md
+  - Kubernetes OIDC (kubeconfig):
+      - kubectl login via ZITADEL: kubernetes-oidc/index.md
   - Runbooks:
       - Harvester Reinstall: install.md
       - Harvester UI certificate: harvester-certificate.md
