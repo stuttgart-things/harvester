@@ -7,7 +7,8 @@
 #
 # A cluster goes in here once its apiserver trusts ZITADEL (#842; k3s:
 # deploy-configure-rke#59, crossplane-mgmt since 2026-12-07; app-dev-hv,
-# built by Rancher, since 2026-12-07, #914). platform is still to come.
+# built by Rancher, and platform since 2026-12-07, #914, #916). All five lab
+# clusters are in.
 # Refresh an entry (new server or cluster CA after a rebuild) from the admin
 # kubeconfig -- only its clusters[] entry is read:
 #
@@ -71,7 +72,6 @@ clusters:
       -----END CERTIFICATE-----
   app-dev-hv:
     server: https://192.168.10.176:6443
-    # Rancher writes it to the node from this ConfigMap (#913, #914).
     authnConfig: clusters/platform/clusters/app-dev-hv-oidc-authn.yaml
     certificateAuthority: |
       -----BEGIN CERTIFICATE-----
@@ -83,4 +83,18 @@ clusters:
       BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUrbgFWliQg8VWNKnYnXZA
       sYWeAx0wCgYIKoZIzj0EAwIDRwAwRAIgGFObsGUjjqEeyNxKbuc6c5R6c7JeRJS4
       IEl0Ru1yRzUCIH5sMH57iLBCZUob3XdY6OqGje1hMas956jPGDpmFH3b
+      -----END CERTIFICATE-----
+  platform:
+    server: https://192.168.10.134:6443
+    authnConfig: hosts/platform-k3s/authentication-config.yaml
+    certificateAuthority: |
+      -----BEGIN CERTIFICATE-----
+      MIIBdzCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy
+      dmVyLWNhQDE3NzM2NzI0MDcwHhcNMjYwMzE2MTQ0NjQ3WhcNMzYwMzEzMTQ0NjQ3
+      WjAjMSEwHwYDVQQDDBhrM3Mtc2VydmVyLWNhQDE3NzM2NzI0MDcwWTATBgcqhkjO
+      PQIBBggqhkjOPQMBBwNCAAQXMahWAxME0Y+Jb+1VQiVPxlFys1NioBiGcKGFiYui
+      wCSD53GVHTLDkPU3j95oMlyhkrUf35uPNH1+ZPt/YAhKo0IwQDAOBgNVHQ8BAf8E
+      BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUTtC9nm8l8x0YRUBJL9uE
+      vTL3ZvwwCgYIKoZIzj0EAwIDSAAwRQIhAL9Nwku8iSrep+cxO9jwDJSd2sGpOUb8
+      BFGmApZPmnIJAiBSqldU3FOh7XAS5A87UPoCSmQegBQMEbtKALIKhw3ceg==
       -----END CERTIFICATE-----
