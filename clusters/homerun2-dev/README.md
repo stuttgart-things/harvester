@@ -47,6 +47,27 @@ is gone; the admin kubeconfig stays the break-glass path. Checks:
 `curl -sk https://headlamp.homerun2-dev.sthings.lab/config` → `auth_type: oidc`;
 `/oidc?cluster=main` → 302 to ZITADEL with client `402191486910922848`.
 
+## When ZITADEL is down
+
+ZITADEL runs on platform (`https://zitadel.platform.sthings.lab`); when
+platform is down, every SSO in the lab is down (2026-12-04 platform host off,
+2026-12-07 after the lab boot). This cluster has no oauth2-proxy, but the apps
+below redirect to ZITADEL and fail. Nothing to do on this cluster: they work
+again once ZITADEL does. Check whether ZITADEL answers again:
+`curl -sk -o /dev/null -w '%{http_code}\n' https://zitadel.platform.sthings.lab/debug/healthz`
+→ `200`.
+
+Until then (#878; admin kubeconfig `~/.kube/homerun2-dev`):
+
+| App | URL | Way in without ZITADEL |
+|---|---|---|
+| sthings-portal | `https://portal.homerun2-dev.sthings.lab` | local emergency users, key `users` (htpasswd) of `sthings-portal-auth.enc.yaml` ([`sthings-portal.yaml`](./sthings-portal.yaml)) |
+| MinIO console | `https://minio-console.homerun2-dev.sthings.lab` | root login, `MINIO_ADMIN_USER` / `MINIO_ADMIN_PASSWORD` of `minio-secrets.enc.yaml` |
+| Grafana | `https://grafana.homerun2-dev.sthings.lab` | local `admin`, login form stays on ([`kube-prometheus-stack.yaml`](./kube-prometheus-stack.yaml) shows how to read the password) |
+| Headlamp | `https://headlamp.homerun2-dev.sthings.lab` | OIDC only since #888 -- use kubectl |
+| Flux web UI | `https://flux.homerun2-dev.sthings.lab` | no local login -- kubectl and the flux CLI |
+| kubectl | -- | the admin kubeconfig always works; OIDC is additional (#842) |
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor
