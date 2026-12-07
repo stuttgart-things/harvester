@@ -66,6 +66,18 @@ platform runs ZITADEL itself. Its apiserver does not wait for the issuer:
 after a platform restart, OIDC logins on platform work again once ZITADEL
 answers; the admin kubeconfig never depends on it.
 
+### Anonymous requests
+
+Before OIDC every cluster answered requests without credentials with 401
+(k3s/RKE2 start the apiserver with `--anonymous-auth=false`, but only when it
+has no authentication config). With the config, anonymous requests became
+`system:anonymous`: 403, and `/version` public
+([#910](https://github.com/stuttgart-things/harvester/issues/910)). The
+authentication config therefore carries `anonymous: {enabled: false}`, which
+restores 401. That section is **not reloaded live**: a change needs an
+apiserver restart (the cluster's README, "Exception: the `anonymous`
+section"). Rollout per cluster: #910.
+
 <!-- BEGIN generated: hack/gen-oidc-docs-pages.py -->
 <!-- Do not edit this block: hack/gen-oidc-kubeconfig.py writes it from hack/gen-oidc-clusters.yaml. -->
 

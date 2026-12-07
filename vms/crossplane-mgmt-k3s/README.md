@@ -110,6 +110,18 @@ ssh sthings@192.168.10.108 'sudo systemctl restart k3s'   # only if the timestam
 **Later runs that change only the file** restart nothing: the apiserver
 reloads it and keeps the old one if it rejects it.
 
+**Exception: the `anonymous` section** (#910). The apiserver does not reload
+a file whose `anonymous` differs from the one it started with: it logs
+`anonymous: Forbidden: changed from initial configuration file` and keeps the
+old file -- JWT settings included, so later ZITADEL changes are blocked too.
+The role does not restart k3s for a file-only change, so restart by hand right
+after such a run:
+
+```bash
+ssh sthings@192.168.10.108 'sudo systemctl restart k3s'
+curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.10.108:6443/version   # 401 with anonymous off (403/200 before)
+```
+
 `vars.yaml` values win over `--parameters`: `install_cilium`,
 `prepare_rancher_ha_nodes` & co. are `false` there for that reason.
 
