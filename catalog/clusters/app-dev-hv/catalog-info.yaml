@@ -1,0 +1,40 @@
+---
+# Backstage catalog entry for the CLUSTER (harvester#841), shaped like the
+# hand-written ones in stuttgart-things/stuttgart-things catalog/clusters/.
+# Why catalog/clusters/ and not clusters/, and how it gets ingested:
+# catalog/clusters/README.md.
+#
+# No "kubeconfig (OIDC)" link: k3s, the apiserver takes no ZITADEL logins yet
+# (stuttgart-things/deploy-configure-rke#59). How to add it: README.md.
+#
+# No dependsOn: the node is a Rancher machine-pool VM
+# (app-dev-hv-pool1-<random>), renamed whenever Rancher replaces it, so a
+# fixed reference would dangle.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: app-dev-hv-cluster
+  description: k3s cluster app-dev-hv on Harvester -- a ClusterStack ordered on machinery-hv, built by Rancher, apps via Argo CD on platform
+  annotations:
+    github.com/project-slug: stuttgart-things/harvester
+  links:
+    - url: https://grafana.app-dev-hv.sthings.lab
+      title: Grafana
+      icon: dashboard
+    - url: https://schmetterpause.app-dev-hv.sthings.lab
+      title: schmetterpause
+      icon: dashboard
+    - url: https://github.com/stuttgart-things/harvester/blob/main/clusters/machinery-hv/xrs/app-dev-hv.yaml
+      title: ClusterStack order
+      icon: github
+  tags:
+    - kubernetes
+    - k3s
+    - harvester
+    - rancher
+    - argocd
+spec:
+  type: kubernetes-cluster
+  lifecycle: production
+  owner: team-infrastructure
+  system: harvester

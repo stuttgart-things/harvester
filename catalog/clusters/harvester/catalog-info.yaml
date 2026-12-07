@@ -1,0 +1,33 @@
+---
+# Backstage catalog entry for the CLUSTER (harvester#841), shaped like the
+# hand-written ones in stuttgart-things/stuttgart-things catalog/clusters/.
+# Why catalog/clusters/ and not clusters/, and how it gets ingested:
+# catalog/clusters/README.md.
+#
+# The Harvester cluster itself (single node, RKE2): it carries the VMs the
+# other cluster entities dependOn. No "kubeconfig (OIDC)" link: its apiserver
+# takes no ZITADEL logins.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: harvester-cluster
+  description: rke2 cluster harvester -- the single-node Harvester HCI that hosts the lab's VMs
+  annotations:
+    github.com/project-slug: stuttgart-things/harvester
+  links:
+    - url: https://harvester.sthings.lab
+      title: Harvester UI
+      icon: dashboard
+    # Applied by hand, nothing syncs it (README.md there).
+    - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/harvester
+      title: Objects applied by hand
+      icon: github
+  tags:
+    - kubernetes
+    - rke2
+    - harvester
+spec:
+  type: kubernetes-cluster
+  lifecycle: production
+  owner: team-infrastructure
+  system: harvester
