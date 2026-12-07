@@ -53,8 +53,57 @@ sequenceDiagram
 
 The k3s clusters wait for the apiserver authentication config in the k3s role
 ([stuttgart-things/deploy-configure-rke#59](https://github.com/stuttgart-things/deploy-configure-rke/issues/59)). Until then they take the admin
-kubeconfig only. A context set up below for one of them fails with
-`Unauthorized`.
+kubeconfig only. They are not in the kubeconfig downloads below yet; a
+context set up by hand for one of them fails with `Unauthorized`.
+
+<!-- BEGIN generated: hack/gen-oidc-docs-pages.py -->
+<!-- Do not edit this block: hack/gen-oidc-kubeconfig.py writes it from hack/gen-oidc-clusters.yaml. -->
+
+## Kubeconfig downloads
+
+Ready-made kubeconfig files for the clusters that take ZITADEL logins.
+They hold no credentials: API server, cluster CA, issuer, the issuer's CA
+and the public client ID. Generated from
+[`hack/gen-oidc-clusters.yaml`](https://github.com/stuttgart-things/harvester/blob/main/hack/gen-oidc-clusters.yaml)
+by `hack/gen-oidc-kubeconfig.py`.
+
+**All clusters in one file:** [harvester.yaml](harvester.yaml){: download='harvester.yaml' }, one context per
+cluster, one login for all of them. Without a Backstage login (`curl`):
+
+```bash
+curl -fsSLo ~/.kube/harvester-oidc https://raw.githubusercontent.com/stuttgart-things/harvester/main/docs/kubernetes-oidc/harvester.yaml
+```
+
+| Cluster | Context | API server | Only this cluster |
+|---|---|---|---|
+| [homerun2-dev](#homerun2-dev) | `homerun2-dev` | `https://192.168.10.117:6443` | [homerun2-dev.yaml](harvester/homerun2-dev.yaml){: download='homerun2-dev.yaml' } |
+| [machinery-hv](#machinery-hv) | `machinery-hv` | `https://192.168.10.105:6443` | [machinery-hv.yaml](harvester/machinery-hv.yaml){: download='machinery-hv.yaml' } |
+
+Every context uses the user `zitadel-harvester` (device code flow, see
+[Log in](#log-in)).
+`zitadel-harvester-browser` is in the files too: a browser login with a callback on
+`localhost:8000`, for a desktop whose default browser trusts the
+sthings.lab CA (`kubectl config set-context --current --user zitadel-harvester-browser`).
+
+### homerun2-dev
+
+API server `https://192.168.10.117:6443`. Download: [homerun2-dev.yaml](harvester/homerun2-dev.yaml){: download='homerun2-dev.yaml' }
+(only this cluster) or [harvester.yaml](harvester.yaml){: download='harvester.yaml' } (context `homerun2-dev`).
+
+```bash
+kubectl --kubeconfig ~/.kube/harvester-oidc --context homerun2-dev auth whoami
+```
+
+### machinery-hv
+
+API server `https://192.168.10.105:6443`. Download: [machinery-hv.yaml](harvester/machinery-hv.yaml){: download='machinery-hv.yaml' }
+(only this cluster) or [harvester.yaml](harvester.yaml){: download='harvester.yaml' } (context `machinery-hv`).
+
+```bash
+kubectl --kubeconfig ~/.kube/harvester-oidc --context machinery-hv auth whoami
+```
+
+<!-- END generated: hack/gen-oidc-docs-pages.py -->
 
 ## Roles
 
@@ -108,11 +157,66 @@ does not):
 kubectl krew install oidc-login
 ```
 
-### 2. Trust the sthings.lab root CA
+### 2. Download the kubeconfig
+
+Take the ready-made file from [Kubeconfig downloads](#kubeconfig-downloads):
+`harvester.yaml` has a context per cluster (`homerun2-dev`, `machinery-hv`),
+all with the user `zitadel-harvester`. It already carries everything the
+login needs: the device code flow, `--skip-open-browser`, the scopes and the
+sthings.lab root CA for ZITADEL (as `--certificate-authority-data`). No CA
+file, no `set-credentials`.
+
+```bash
+curl -fsSLo ~/.kube/harvester-oidc \
+  https://raw.githubusercontent.com/stuttgart-things/harvester/main/docs/kubernetes-oidc/harvester.yaml
+kubectl --kubeconfig ~/.kube/harvester-oidc config get-contexts
+```
+
+Keep it as a file of its own and name it with `--kubeconfig` (see the
+warning below). Download it again when this page changes (a new cluster, a
+rebuilt one); your login is not lost, kubelogin caches the token outside the
+file.
+
+!!! note "Ready-made or by hand"
+    The downloaded kubeconfig ([#841](https://github.com/stuttgart-things/harvester/issues/841)) is the way to go. It holds no
+    secrets: server, cluster CA, issuer, ZITADEL CA, client ID. If you
+    would rather have the OIDC context next to the admin context in the
+    admin kubeconfig you already have, add the user by hand
+    ([alternative](#alternative-the-zitadel-user-in-your-admin-kubeconfig)).
+
+!!! warning "Do not rely on `export KUBECONFIG`"
+    Without `--kubeconfig`, kubectl reads and writes `$KUBECONFIG`. A
+    `KUBECONFIG` exported in your shell profile (`~/.bashrc`) then silently
+    points your commands at another file, or sends `set-credentials` there.
+    The context ends up pointing at a user that is not in its file, and
+    kubectl asks for a username and password
+    ([troubleshooting](#troubleshooting)).
+
+What the user entry does, and why:
+
+- `--grant-type=device-code`: kubelogin prints a URL and a code instead of
+  waiting for a callback on `localhost`.
+- `--skip-open-browser`: without it kubelogin opens a browser by itself, even
+  with the device code flow (the `[authcode]` label in `--help` is
+  misleading). On the workstation that is a Chromium-based browser that does
+  not trust the sthings.lab CA, and the login hangs. With the flag kubelogin
+  only prints the URL.
+- `email` gives the username.
+- `urn:zitadel:iam:org:project:roles` puts your `k8s-*` roles into the token.
+  Without it you have no groups and no rights.
+- `offline_access` gives a refresh token, so you log in again only when it
+  expires.
+
+### Alternative: the ZITADEL user in your admin kubeconfig
+
+Only if you do not use the downloaded file.
+
+#### a. Trust the sthings.lab root CA
 
 ZITADEL is served under the platform Gateway's wildcard certificate, signed by
 the **sthings.lab root CA** (OpenBao PKI, `CN=sthings.lab`). kubelogin gets the
-CA as a file. The CA is committed in
+CA as a file here (the downloaded kubeconfig embeds it instead). The CA is
+committed in
 [`clusters/platform/openbao/sthings-lab-root-ca.pem`](https://github.com/stuttgart-things/harvester/blob/main/clusters/platform/openbao/sthings-lab-root-ca.pem)
 (the same certificate as `clusters/platform/openbao-pki-ca.yaml`). The path
 below is the one the rest of the repo uses:
@@ -134,7 +238,7 @@ curl -s --cacert ~/.config/zitadel/ca-harvester.pem -d client_id=402191486910857
 # "verification_uri": "https://zitadel.platform.sthings.lab/device"
 ```
 
-### 3. Add a ZITADEL user and a context to the kubeconfig
+#### b. Add a ZITADEL user and a context to the kubeconfig
 
 The user entry is the same for every cluster. The context puts it next to the
 cluster entry that is already in your kubeconfig (server address and cluster
@@ -157,36 +261,15 @@ done
 # contexts: homerun2-dev-zitadel in ~/.kube/homerun2-dev, machinery-hv-zitadel in ~/.kube/machinery-hv
 ```
 
-!!! warning "Do not rely on `export KUBECONFIG`"
-    Without `--kubeconfig`, kubectl writes to `$KUBECONFIG`. A `KUBECONFIG`
-    exported in your shell profile (`~/.bashrc`) then silently sends
-    `set-credentials` to another file. The context ends up pointing at a user
-    that is not in its file, and kubectl asks for a username and password
-    ([troubleshooting](#troubleshooting)).
-
-The extra scopes matter:
-
-- `email` gives the username.
-- `urn:zitadel:iam:org:project:roles` puts your `k8s-*` roles into the token.
-  Without it you have no groups and no rights.
-- `--skip-open-browser`: without it kubelogin opens a browser by itself, even
-  with the device code flow (the `[authcode]` label in `--help` is
-  misleading). On the workstation that is a Chromium-based browser that does
-  not trust the sthings.lab CA, and the login hangs. With the flag kubelogin
-  only prints the URL.
-- `offline_access` gives a refresh token, so you log in again only when it
-  expires.
-
-!!! note "Shared kubeconfig"
-    [#841](https://github.com/stuttgart-things/harvester/issues/841) adds a ready-made OIDC kubeconfig for every cluster (server, cluster
-    CA, issuer, client ID; no secrets). Until it is there, the cluster entry
-    comes from the admin kubeconfig you already have.
+In the commands below, use `--kubeconfig ~/.kube/homerun2-dev --context
+homerun2-dev-zitadel` (machinery-hv likewise) instead of
+`--kubeconfig ~/.kube/harvester-oidc --context homerun2-dev`.
 
 ## Log in
 
 ```bash
-kubectl --kubeconfig ~/.kube/homerun2-dev --context homerun2-dev-zitadel auth whoami
-# machinery-hv: kubectl --kubeconfig ~/.kube/machinery-hv --context machinery-hv-zitadel auth whoami
+kubectl --kubeconfig ~/.kube/harvester-oidc --context homerun2-dev auth whoami
+# machinery-hv: kubectl --kubeconfig ~/.kube/harvester-oidc --context machinery-hv auth whoami
 ```
 
 The first call prints a URL (`https://zitadel.platform.sthings.lab/device`) and
@@ -201,11 +284,12 @@ Groups      [zitadel:k8s-admin system:authenticated]
 ```
 
 The token is cached in `~/.kube/cache/oidc-login`. Later calls use it, or the
-refresh token, without asking again. Check what your role allows:
+refresh token, without asking again; one login covers both clusters. Check
+what your role allows:
 
 ```bash
-kubectl --kubeconfig ~/.kube/homerun2-dev --context homerun2-dev-zitadel get pods -A
-kubectl --kubeconfig ~/.kube/homerun2-dev --context homerun2-dev-zitadel auth can-i get secrets -A    # k8s-view: no
+kubectl --kubeconfig ~/.kube/harvester-oidc --context homerun2-dev get pods -A
+kubectl --kubeconfig ~/.kube/harvester-oidc --context homerun2-dev auth can-i get secrets -A    # k8s-view: no
 ```
 
 Log out (drop the cached tokens):
@@ -249,10 +333,10 @@ READMEs:
 | Symptom | Cause | Fix |
 |---|---|---|
 | `unknown command "oidc-login" for "kubectl"` | kubelogin not in `PATH` as `kubectl-oidc_login` | [install it](#1-install-kubelogin) |
-| `Please enter Username:` / `Please enter Password:` | the context's user `zitadel-harvester` is not in **this** kubeconfig file: `set-credentials` went to another file (for example a `KUBECONFIG` from the shell profile) | re-run [step 3](#3-add-a-zitadel-user-and-a-context-to-the-kubeconfig) with `--kubeconfig`; drop the stray entry with `kubectl --kubeconfig <file> config delete-user zitadel-harvester` |
+| `Please enter Username:` / `Please enter Password:` | the context's user `zitadel-harvester` is not in **this** kubeconfig file: kubectl read another file, or `set-credentials` went to another one (for example a `KUBECONFIG` from the shell profile) | name the file with `--kubeconfig ~/.kube/harvester-oidc` ([step 2](#2-download-the-kubeconfig)); set up by hand: re-run [step b](#b-add-a-zitadel-user-and-a-context-to-the-kubeconfig) with `--kubeconfig` and drop the stray entry with `kubectl --kubeconfig <file> config delete-user zitadel-harvester` |
 | `error: the selfsubjectreviews API is not enabled in the cluster or you do not have permission to call it` | follow-up of a login that never happened (the empty username/password above), not a cluster problem | see the row above |
-| terminal fills with Chromium output (`vaInitialize failed`, `ozone-platform=wayland`, `handshake failed ... net_error -202`), login hangs | kubelogin opened a browser by itself, one without the sthings.lab CA (`-202` = `ERR_CERT_AUTHORITY_INVALID`) | add `--exec-arg=--skip-open-browser` to the user entry (re-run [step 3](#3-add-a-zitadel-user-and-a-context-to-the-kubeconfig)), then open the printed URL in your usual browser |
-| `x509: certificate signed by unknown authority` from kubelogin | the CA file is missing or wrong | [step 2](#2-trust-the-sthingslab-root-ca); check the path in `--certificate-authority` |
+| terminal fills with Chromium output (`vaInitialize failed`, `ozone-platform=wayland`, `handshake failed ... net_error -202`), login hangs | kubelogin opened a browser by itself, one without the sthings.lab CA (`-202` = `ERR_CERT_AUTHORITY_INVALID`) | download the kubeconfig again ([step 2](#2-download-the-kubeconfig)), or add `--exec-arg=--skip-open-browser` to the user entry set up by hand (re-run [step b](#b-add-a-zitadel-user-and-a-context-to-the-kubeconfig)); then open the printed URL in your usual browser |
+| `x509: certificate signed by unknown authority` from kubelogin | the ZITADEL CA is missing or wrong | downloaded kubeconfig: download it again ([step 2](#2-download-the-kubeconfig)); set up by hand: [step a](#a-trust-the-sthingslab-root-ca), check the path in `--certificate-authority` |
 | `invalid_client` | wrong client ID (for example the Headlamp client) | client ID `402191486910857312` |
 | `error: You must be logged in to the server (Unauthorized)` | the cluster has no OIDC yet (k3s, see the [status](#status-per-cluster)), or the token is expired or broken | use the admin kubeconfig there; otherwise `kubectl oidc-login clean` and log in again |
 | logged in, `Groups` shows only `system:authenticated`, everything `Forbidden` | no role on project `kubernetes`, or the roles scope is missing | ask for a grant in `users.auto.tfvars`; check `--oidc-extra-scope=urn:zitadel:iam:org:project:roles` |

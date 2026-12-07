@@ -41,6 +41,9 @@ plugins:
 # GitHub Pages (system-inventory workflow builds this site into /docs/);
 # Backstage TechDocs renders the same <pre class="mermaid"> blocks.
 markdown_extensions:
+  # {: download='<file>' } on the kubeconfig links of kubernetes-oidc/index.md
+  # (#841): the TechDocs reader would open a .yaml link as a page.
+  - attr_list
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
