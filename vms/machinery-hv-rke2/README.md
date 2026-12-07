@@ -87,10 +87,13 @@ a file whose `anonymous` differs from the one it started with: it logs
 old file -- JWT settings included, so later ZITADEL changes are blocked too.
 After a run that changes it, restart the apiserver container. An rke2-server
 restart would not do it: the static pod manifest is unchanged, so the kubelet
-keeps the running container. The kubelet starts a new one by itself:
+keeps the running container. The kubelet starts a new one by itself.
+`--timeout 90s` is crictl's request deadline: with its 2 s default, `stop`
+reports `DeadlineExceeded` while the apiserver is still shutting down
+(machinery-hv 2026-12-07; the container was replaced anyway):
 
 ```bash
-ssh $ANSIBLE_USER@192.168.10.105 'sudo sh -c "export CRI_CONFIG_FILE=/var/lib/rancher/rke2/agent/etc/crictl.yaml; /var/lib/rancher/rke2/bin/crictl stop \$(/var/lib/rancher/rke2/bin/crictl ps -q --name kube-apiserver)"'
+ssh $ANSIBLE_USER@192.168.10.105 'sudo sh -c "export CRI_CONFIG_FILE=/var/lib/rancher/rke2/agent/etc/crictl.yaml; /var/lib/rancher/rke2/bin/crictl --timeout 90s stop --timeout 60 \$(/var/lib/rancher/rke2/bin/crictl ps -q --name kube-apiserver)"'
 curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.10.105:6443/version   # 401 with anonymous off (403/200 before)
 ```
 

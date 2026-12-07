@@ -101,6 +101,22 @@ authenticator.
 Rollback: remove the arg first, then the file (an apiserver whose flag
 points at a missing file does not start).
 
+### Anonymous requests off (#910)
+
+The ConfigMap carries `anonymous: {enabled: false}` like the four playbook
+files. The apiserver does not reload a changed `anonymous` section (it logs
+`anonymous: Forbidden: changed from initial configuration file` and keeps the
+old file), and Rancher writes the file `dynamic`, i.e. without a restart. So:
+after the merge, wait until the file on the node has the new content, then
+restart k3s by hand -- a service restart, not a config change, so Rancher
+does not re-plan:
+
+```bash
+ssh sthings@192.168.10.176 'sudo grep -c "enabled: false" /var/lib/rancher/k3s/server/authn/authentication-config.yaml'   # 1
+ssh sthings@192.168.10.176 'sudo systemctl restart k3s'
+curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.10.176:6443/version   # 401
+```
+
 ## Build log: demo-hv (2026-09-30, harvester#309 block 4)
 
 The first order with the scoped identity `crossplane-machinery` and
