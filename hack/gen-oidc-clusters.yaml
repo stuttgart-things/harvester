@@ -5,9 +5,9 @@
 # certificate (the apiserver hands it to every client in the TLS handshake).
 # No client keys: those stay in the admin kubeconfigs (secrets/, #574).
 #
-# A cluster goes in here once its apiserver trusts ZITADEL (#842). The k3s
-# clusters platform, crossplane-mgmt and app-dev-hv wait for
-# stuttgart-things/deploy-configure-rke#59; each will be one more entry.
+# A cluster goes in here once its apiserver trusts ZITADEL (#842; k3s:
+# deploy-configure-rke#59, crossplane-mgmt since 2026-12-07). platform and
+# app-dev-hv are still to come; each will be one more entry.
 # Refresh an entry (new server or cluster CA after a rebuild) from the admin
 # kubeconfig -- only its clusters[] entry is read:
 #
@@ -24,7 +24,7 @@
 #   authnConfig     the apiserver's AuthenticationConfiguration (#842). Its
 #                   issuer, client ID and ZITADEL CA must match the lab-wide
 #                   one (--authn-config), the generator checks that.
-#   certificateAuthority  the cluster CA (rke2-server-ca), PEM.
+#   certificateAuthority  the cluster CA (rke2-server-ca / k3s server-ca), PEM.
 clusters:
   homerun2-dev:
     server: https://192.168.10.117:6443
@@ -53,4 +53,18 @@ clusters:
       /wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBQ5GUeu0AYkIw3kHMGL
       2iEnVqYm2jAKBggqhkjOPQQDAgNIADBFAiA1cf/RoYkqmYNf9ps4nNFx5EeTtc6x
       uNYjqyfXUNEDBwIhAJt0vJN+N9V8ic9A24Uh0wT5a1TSQf2W3TaK+X2CzoJU
+      -----END CERTIFICATE-----
+  crossplane-mgmt:
+    server: https://192.168.10.108:6443
+    authnConfig: vms/crossplane-mgmt-k3s/authentication-config.yaml
+    certificateAuthority: |
+      -----BEGIN CERTIFICATE-----
+      MIIBdjCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy
+      dmVyLWNhQDE3ODA5MTM2NTEwHhcNMjYwNjA4MDkxNDExWhcNMzYwNjA1MDkxNDEx
+      WjAjMSEwHwYDVQQDDBhrM3Mtc2VydmVyLWNhQDE3ODA5MTM2NTEwWTATBgcqhkjO
+      PQIBBggqhkjOPQMBBwNCAASi5h+PgjVfhWAdZynewZRCYS/rP2Kz5BqEmaGnsrO1
+      tGTqYMeqDvkXx4JAzKiuZCHMbqSraaVJuvIcNVxnGxPOo0IwQDAOBgNVHQ8BAf8E
+      BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUK7Qb4QsCOL2jwcuCCfeI
+      VykZnKcwCgYIKoZIzj0EAwIDRwAwRAIge6nw8HkHOhpYqAlPjp7Qr+/C2KuqYvEw
+      oWfZmtFVmB4CIFQQKAsGVWbW/F6EbjESRCJy7wvY8R0ByQHa3q+AqZES
       -----END CERTIFICATE-----

@@ -48,11 +48,12 @@ sequenceDiagram
 | **homerun2-dev** | RKE2 | ✅ since 2026-12-02 ([#842](https://github.com/stuttgart-things/harvester/issues/842), [#882](https://github.com/stuttgart-things/harvester/issues/882)) | ✅ `https://headlamp.homerun2-dev.sthings.lab` ([#888](https://github.com/stuttgart-things/harvester/issues/888)) | [cluster README](https://github.com/stuttgart-things/harvester/blob/main/clusters/homerun2-dev/README.md#kubectl-login-via-zitadel-842) · [VM README](https://github.com/stuttgart-things/harvester/blob/main/vms/homerun2-dev-rke2/README.md) |
 | **machinery-hv** | RKE2 | ✅ since 2026-12-02 ([#842](https://github.com/stuttgart-things/harvester/issues/842), [#884](https://github.com/stuttgart-things/harvester/issues/884)) | ✅ `https://headlamp.machinery-hv.sthings.lab` ([#889](https://github.com/stuttgart-things/harvester/issues/889)) | [cluster README](https://github.com/stuttgart-things/harvester/blob/main/clusters/machinery-hv/README.md#kubectl-login-via-zitadel-842) · [VM README](https://github.com/stuttgart-things/harvester/blob/main/vms/machinery-hv-rke2/README.md) |
 | platform | k3s | ❌ not yet | – | [cluster README](https://github.com/stuttgart-things/harvester/blob/main/clusters/platform/README.md) |
-| crossplane-mgmt | k3s | ❌ not yet | – | [cluster README](https://github.com/stuttgart-things/harvester/blob/main/clusters/crossplane-mgmt/README.md) |
+| **crossplane-mgmt** | k3s | ✅ since 2026-12-07 ([#841](https://github.com/stuttgart-things/harvester/issues/841), [#907](https://github.com/stuttgart-things/harvester/issues/907)) | – (no Headlamp) | [cluster README](https://github.com/stuttgart-things/harvester/blob/main/clusters/crossplane-mgmt/README.md) · [VM README](https://github.com/stuttgart-things/harvester/blob/main/vms/crossplane-mgmt-k3s/README.md) |
 | app-dev-hv | k3s | ❌ not yet | – | – |
 
-The k3s clusters wait for the apiserver authentication config in the k3s role
-([stuttgart-things/deploy-configure-rke#59](https://github.com/stuttgart-things/deploy-configure-rke/issues/59)). Until then they take the admin
+k3s gets the apiserver authentication config from the k3s role since
+[stuttgart-things/deploy-configure-rke#59](https://github.com/stuttgart-things/deploy-configure-rke/issues/59) (sthings-rke 26.1207.1602).
+crossplane-mgmt runs it; platform and app-dev-hv still take the admin
 kubeconfig only. They are not in the kubeconfig downloads below yet; a
 context set up by hand for one of them fails with `Unauthorized`.
 
@@ -78,6 +79,7 @@ curl -fsSLo ~/.kube/harvester-oidc https://raw.githubusercontent.com/stuttgart-t
 |---|---|---|---|
 | [homerun2-dev](#homerun2-dev) | `homerun2-dev` | `https://192.168.10.117:6443` | [homerun2-dev.yaml](harvester/homerun2-dev.yaml){: download='homerun2-dev.yaml' } |
 | [machinery-hv](#machinery-hv) | `machinery-hv` | `https://192.168.10.105:6443` | [machinery-hv.yaml](harvester/machinery-hv.yaml){: download='machinery-hv.yaml' } |
+| [crossplane-mgmt](#crossplane-mgmt) | `crossplane-mgmt` | `https://192.168.10.108:6443` | [crossplane-mgmt.yaml](harvester/crossplane-mgmt.yaml){: download='crossplane-mgmt.yaml' } |
 
 Every context uses the user `zitadel-harvester` (device code flow, see
 [Log in](#log-in)).
@@ -101,6 +103,15 @@ API server `https://192.168.10.105:6443`. Download: [machinery-hv.yaml](harveste
 
 ```bash
 kubectl --kubeconfig ~/.kube/harvester-oidc --context machinery-hv auth whoami
+```
+
+### crossplane-mgmt
+
+API server `https://192.168.10.108:6443`. Download: [crossplane-mgmt.yaml](harvester/crossplane-mgmt.yaml){: download='crossplane-mgmt.yaml' }
+(only this cluster) or [harvester.yaml](harvester.yaml){: download='harvester.yaml' } (context `crossplane-mgmt`).
+
+```bash
+kubectl --kubeconfig ~/.kube/harvester-oidc --context crossplane-mgmt auth whoami
 ```
 
 <!-- END generated: hack/gen-oidc-docs-pages.py -->
@@ -338,7 +349,7 @@ READMEs:
 | terminal fills with Chromium output (`vaInitialize failed`, `ozone-platform=wayland`, `handshake failed ... net_error -202`), login hangs | kubelogin opened a browser by itself, one without the sthings.lab CA (`-202` = `ERR_CERT_AUTHORITY_INVALID`) | download the kubeconfig again ([step 2](#2-download-the-kubeconfig)), or add `--exec-arg=--skip-open-browser` to the user entry set up by hand (re-run [step b](#b-add-a-zitadel-user-and-a-context-to-the-kubeconfig)); then open the printed URL in your usual browser |
 | `x509: certificate signed by unknown authority` from kubelogin | the ZITADEL CA is missing or wrong | downloaded kubeconfig: download it again ([step 2](#2-download-the-kubeconfig)); set up by hand: [step a](#a-trust-the-sthingslab-root-ca), check the path in `--certificate-authority` |
 | `invalid_client` | wrong client ID (for example the Headlamp client) | client ID `402191486910857312` |
-| `error: You must be logged in to the server (Unauthorized)` | the cluster has no OIDC yet (k3s, see the [status](#status-per-cluster)), or the token is expired or broken | use the admin kubeconfig there; otherwise `kubectl oidc-login clean` and log in again |
+| `error: You must be logged in to the server (Unauthorized)` | the cluster has no OIDC yet (platform, app-dev-hv, see the [status](#status-per-cluster)), or the token is expired or broken | use the admin kubeconfig there; otherwise `kubectl oidc-login clean` and log in again |
 | logged in, `Groups` shows only `system:authenticated`, everything `Forbidden` | no role on project `kubernetes`, or the roles scope is missing | ask for a grant in `users.auto.tfvars`; check `--oidc-extra-scope=urn:zitadel:iam:org:project:roles` |
 | `forbidden: ... cannot get resource "secrets"` | you hold `k8s-view` | as intended |
 | device code page never comes up, timeouts | ZITADEL or platform down | admin kubeconfig ([break-glass](#break-glass-the-admin-kubeconfig)) |
