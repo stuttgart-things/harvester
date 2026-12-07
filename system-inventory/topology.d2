@@ -420,6 +420,25 @@ sys_sthings_edge -> net_192_168_10_0_24: "1 host" {
   }
 }
 
+sys_sthings_tv_strip: "sthings-tv-strip" {
+  style.fill: "#f8fafc"
+  style.stroke: "#94a3b8"
+  style.font-size: 20
+  sthings_tv_strip: "sthings-tv-strip\n192.168.10.137\n2 services" {
+    shape: rectangle
+    style: {
+      fill: "#ffffff"
+      stroke: "#475569"
+    }
+  }
+}
+sys_sthings_tv_strip -> net_192_168_10_0_24: "1 host" {
+  style: {
+    stroke: "#0f766e"
+    stroke-width: 2
+  }
+}
+
 sys_wled_matrix: "wled-matrix" {
   style.fill: "#f8fafc"
   style.stroke: "#94a3b8"
