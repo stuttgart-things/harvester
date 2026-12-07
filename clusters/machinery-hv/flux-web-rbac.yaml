@@ -2,7 +2,7 @@
 # Who may do what in the Flux web UI (https://flux.machinery-hv.sthings.lab)
 # after the ZITADEL login (harvester#719). flux-web impersonates every logged-in
 # user: username `zitadel:<email>`, groups `zitadel:<role key>` from ZITADEL's
-# role map (CEL in infra-platform.yaml). Roles of the client
+# role map (CEL of the flux-web-oidc component, infra-platform.yaml). Roles of the client
 # `flux-web-machinery-hv`, ../platform/zitadel-config/apps.auto.tfvars:
 #
 #   flux-admin    -> flux-web-admin (the chart's role): read everything, plus
