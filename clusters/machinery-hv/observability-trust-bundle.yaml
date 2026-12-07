@@ -106,7 +106,7 @@ data:
     GclxyzctRhU6cQFe4RrEWa7D8DQ0l30=
     -----END CERTIFICATE-----
 ---
-# flux-web (infra-platform.yaml patch, harvester#719) verifies ZITADEL's
+# flux-web (component flux-web-oidc in infra-platform.yaml, harvester#719) verifies ZITADEL's
 # certificate (zitadel.platform.sthings.lab) against this, via SSL_CERT_FILE.
 # flux-system exists before this file is applied (the Flux bootstrap).
 apiVersion: v1

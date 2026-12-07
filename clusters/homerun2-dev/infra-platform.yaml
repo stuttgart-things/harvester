@@ -71,7 +71,19 @@ spec:
     # secret: ./headlamp-oidc.enc.yaml. The admin kubeconfig stays the
     # break-glass path.
     - ../components/headlamp-oidc
-    - ../components/flux-web
+    # Flux web UI behind ZITADEL (harvester#719, #878): the upstream
+    # component, which is this cluster's former patch (stuttgart-things/flux#1088).
+    # Needs a login (client `flux-web-homerun2-dev`,
+    # ../platform/zitadel-config/apps.auto.tfvars) and impersonates the user:
+    # `zitadel:<email>` plus `zitadel:<role key>` per role. The prefix is added
+    # by the component, so a token cannot name a group such as system:masters.
+    # No role -> no login. What each group may do: ./flux-web-rbac.yaml
+    # (flux-admin: actions, flux-readonly: read, no Secrets). Id/secret:
+    # ./flux-web-oidc-zitadel.enc.yaml (SOPS, values.yaml with the quoted ID).
+    # CA: cluster-trust-bundle in flux-system (./flux-web-trust-bundle.yaml). Variables: FLUX_WEB_OIDC_*
+    # below. Fallback (#574): no local login -- admin kubeconfig + flux CLI;
+    # the anonymous UI comes back with ../components/flux-web instead.
+    - ../components/flux-web-oidc
     # rbac -- ClusterRoleBindings for the lab's ZITADEL roles (#842, #878):
     # zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
     # zitadel:k8s-view -> view (+ read on cluster-scoped objects). In place
@@ -87,99 +99,17 @@ spec:
     # logs -- every container log to the lab's Loki on platform, HTTPS through
     # its Gateway (harvester#490). CA: logging-trust-bundle.yaml.
     - ../components/fluent-bit-remote
-  # FLUX WEB UI BEHIND ZITADEL (harvester#719), as on machinery-hv
-  # (../machinery-hv/infra-platform.yaml). Without a web config the UI at
-  # flux.homerun2-dev.sthings.lab was open, read-only, to the lab network. Now
-  # it needs a ZITADEL login (client `flux-web-homerun2-dev`,
-  # ../platform/zitadel-config/apps.auto.tfvars) and impersonates the user:
-  # `zitadel:<email>` plus a group `zitadel:<role key>` per role of ZITADEL's
-  # role map. The prefix is added here, so a token cannot name a group such as
-  # system:masters. No role -> no login. What each group may do:
-  # ./flux-web-rbac.yaml (flux-admin: actions, flux-readonly: read, no Secrets).
-  # Id/secret: ./flux-web-oidc-zitadel.enc.yaml (SOPS). ZITADEL's CA:
-  # cluster-trust-bundle in flux-system (./flux-web-trust-bundle.yaml).
-  # Scopes without the defaults offline_access/groups: the client has no
-  # refresh-token grant and ZITADEL has no groups scope.
-  #
-  # Fallback (#574): flux-web has no local login -- the admin kubeconfig and
-  # the flux CLI. To get the anonymous UI back, revert this patch.
-  #
-  # The HelmRelease belongs to the CHILD Kustomization `flux-web` that
-  # ../components/flux-web creates, so this patches that child to patch the
-  # HelmRelease in turn (as ../machinery-hv/cicd-platform.yaml does for
-  # tekton). No dollar sign in the CEL below: both Kustomizations run
-  # postBuild substitution.
-  patches:
-    - target:
-        kind: Kustomization
-        name: flux-web
-      patch: |
-        - op: add
-          path: /spec/patches
-          value:
-            - target:
-                kind: HelmRelease
-                name: flux-web
-              patch: |
-                - op: add
-                  path: /spec/values/web/config
-                  value:
-                    baseURL: https://flux.homerun2-dev.sthings.lab
-                    authentication:
-                      type: OAuth2
-                      sessionDuration: 12h
-                      oauth2:
-                        provider: OIDC
-                        issuerURL: https://zitadel.platform.sthings.lab
-                        scopes: [openid, profile, email]
-                        variables:
-                          - name: roles
-                            expression: "'urn:zitadel:iam:org:project:roles' in claims ? claims['urn:zitadel:iam:org:project:roles'] : {}"
-                          - name: groups
-                            expression: "variables.roles.map(r, 'zitadel:' + r)"
-                        validations:
-                          - expression: "size(variables.groups) > 0"
-                            message: "no Flux web role in ZITADEL (flux-admin or flux-readonly)"
-                          - expression: "has(claims.email) && claims.email != ''"
-                            message: "ZITADEL sent no email claim"
-                        impersonation:
-                          username: "'zitadel:' + claims.email"
-                          groups: "variables.groups"
-                    userActions:
-                      audit: ["*"]
-                # A values file merged at the root, NOT targetPath: ZITADEL's
-                # client ID is all digits, and targetPath's --set parsing made
-                # it a number -- helm-controller v1.5.3 then never matched the
-                # release to the object and upgraded in a loop (v3..v12 within
-                # minutes, 2026-11-26). `literal: true` would fix that, but
-                # needs a newer helm-controller than this cluster runs. The
-                # Secret's values.yaml quotes the ID, so it stays a string.
-                - op: add
-                  path: /spec/valuesFrom
-                  value:
-                    - kind: Secret
-                      name: flux-web-oidc-zitadel
-                      valuesKey: values.yaml
-                - op: add
-                  path: /spec/values/extraVolumes
-                  value:
-                    - name: trust-bundle
-                      configMap:
-                        name: cluster-trust-bundle
-                - op: add
-                  path: /spec/values/extraVolumeMounts
-                  value:
-                    - name: trust-bundle
-                      mountPath: /etc/ssl/lab
-                      readOnly: true
-                - op: add
-                  path: /spec/values/extraEnvs
-                  value:
-                    - name: SSL_CERT_FILE
-                      value: /etc/ssl/lab/trust-bundle.pem
   postBuild:
     substitute:
       FLUX_SOURCE: flux-infra
+
+      # ../components/flux-web-oidc. Everything else uses its defaults, which
+      # match the former patch: scopes [openid, profile, email] (the client
+      # has no refresh-token grant, ZITADEL no groups scope), roles claim
+      # urn:zitadel:iam:org:project:roles, prefix zitadel:, session 12h, CA
+      # cluster-trust-bundle / trust-bundle.pem, host flux.<INFRA_DOMAIN>.
+      FLUX_WEB_OIDC_ISSUER_URL: https://zitadel.platform.sthings.lab
+      FLUX_WEB_OIDC_SECRET_NAME: flux-web-oidc-zitadel # pragma: allowlist secret
 
       FLUENT_BIT_CLUSTER_NAME: homerun2-dev
       FLUENT_BIT_LOKI_HOST: loki.platform.sthings.lab
