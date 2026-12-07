@@ -1,0 +1,35 @@
+---
+# What the lab-wide ZITADEL roles may do on crossplane-mgmt (#841, #878):
+# argocd catalog infra/oidc-rbac/rbac, a plain chart deployed straight to the
+# cluster. Same objects and names as flux's oidc-rbac component on
+# homerun2-dev / machinery-hv:
+#   zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
+#   zitadel:k8s-view  -> view, edit + view also oidc-cluster-reader
+#   (namespaces, nodes, storage, CRDs; no Secrets).
+# In place BEFORE the apiserver trusts ZITADEL
+# (../../../vms/crossplane-mgmt-k3s), so a login never lands without bindings;
+# harmless until then (no token carries the groups).
+#
+# A plain Application, not the catalog's AppSet oidc-rbac-security: that one
+# arrives with argocd v0.133 (this platform runs v0.129.0) and needs the
+# security-platform labels. Switch over when the catalog is bumped.
+# Removing this file prunes the bindings; OIDC users then have no rights, the
+# admin kubeconfig stays the break-glass path (#574).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: oidc-rbac-crossplane-mgmt
+  namespace: argocd
+spec:
+  project: crossplane-mgmt
+  source:
+    repoURL: https://github.com/stuttgart-things/argocd.git
+    # renovate: datasource=github-tags depName=stuttgart-things/argocd
+    targetRevision: v0.129.0
+    path: infra/oidc-rbac/rbac
+  destination:
+    server: https://192.168.10.108:6443
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

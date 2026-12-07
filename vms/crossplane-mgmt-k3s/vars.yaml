@@ -1,0 +1,48 @@
+---
+# crossplane-mgmt -- re-runs of sthings.rke.k3s_cluster for kube-apiserver
+# changes (harvester#841, #878). Passed as --parameters-file: these are extra
+# vars and WIN over --parameters and over the playbook's own vars.
+#
+# The cluster was not built from this repo (clusters/crossplane-mgmt/README.md).
+# Every value that ends up in /etc/rancher/k3s/k3s-config.yaml, the k3s unit
+# or picks the k3s build is set here as the node runs it (read 2026-12-07):
+# the playbook has play vars of its own (k3s_k8s_version 1.36.5,
+# install_cilium true) that would otherwise apply. Compare with the node
+# before a run (README step 2).
+
+install_k3s: true
+k3s_state: present
+cluster_setup: singlenode
+# The running build. The install script only runs on a version or config
+# change; a different value here IS an upgrade (with the restart).
+k3s_k8s_version: 1.36.1
+k3s_release_kind: k3s1
+# k3s-config.yaml: the role default k3s_config renders exactly the node's file
+# (flannel-backend none, disable-kube-proxy, disable-network-policy,
+# cluster-init, disable servicelb + traefik). Not set here on purpose.
+fetched_kubeconfig_path: /tmp/k3s.yaml
+
+# KEEP THE RUN TO THE APISERVER:
+# - Cilium 1.19.5 is managed by hand (clusters/crossplane-mgmt/README.md):
+#   the role's `cilium upgrade` would change it.
+install_cilium: false
+# - no apt upgrade, no node preparation (sysctl/packages of
+#   configure-rke-node), no kubectl/helm downloads.
+update_packages: false
+prepare_rancher_ha_nodes: false
+install_kubectl: false
+install_helm: false
+install_helm_diff: false
+# - the node has its own root-ca.pem; the role would add a cert-manager
+#   root-ca Secret.
+create_root_cert: false
+# registries.yaml (Harbor mirror, added by hand) is not touched as long as
+# k3s_registry_mirrors / k3s_registry_configs stay unset.
+
+# KUBE-APISERVER: OIDC LOGINS FROM THE LAB'S ZITADEL (#841). The file
+# authentication-config.yaml next to this one (--src is mounted at /src) is
+# copied to /etc/rancher/k3s/authn/authentication-config.yaml as it is. Before
+# writing it the role checks that the node reaches and trusts the issuer.
+# k3s-config.yaml gains kube-apiserver-arg authentication-config=...; that
+# change re-runs the install script, which restarts k3s (first run only).
+k3s_authentication_config_src: /src/authentication-config.yaml

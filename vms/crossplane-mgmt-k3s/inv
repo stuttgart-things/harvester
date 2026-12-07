@@ -1,0 +1,6 @@
+# crossplane-mgmt: one k3s server. Static lease (MAC BA:69:A8:A3:BA:28,
+# system-inventory/inventory.yaml) -- still compare with README step 1.
+[initial_master_node]
+192.168.10.108
+[additional_master_nodes]
+[workers]
