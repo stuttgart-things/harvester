@@ -93,6 +93,17 @@ dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible
   --progress plain -vv
 ```
 
+**Check that k3s really restarted** -- the role does NOT restart it today
+(stuttgart-things/deploy-configure-rke#63): the install script skips the
+start when only `k3s-config.yaml` changed ("No change detected so skipping
+service start"). If `ActiveEnterTimestamp` is older than the run, restart by
+hand:
+
+```bash
+ssh sthings@192.168.10.108 'systemctl show k3s -p ActiveEnterTimestamp; sudo journalctl -u k3s --since "-15min" | grep -c authentication-config'
+ssh sthings@192.168.10.108 'sudo systemctl restart k3s'   # only if the timestamp is old
+```
+
 **Later runs that change only the file** restart nothing: the apiserver
 reloads it and keeps the old one if it rejects it.
 
@@ -116,15 +127,36 @@ node; a device code is issued for the kubelogin client.
 
 ### 8. Login with a ZITADEL user
 
-After this works, add crossplane-mgmt to `../../hack/gen-oidc-clusters.yaml`
-(`--import crossplane-mgmt=~/.kube/crossplane-mgmt`), regenerate, and add the
-"kubeconfig (OIDC)" link to `../../catalog/clusters/crossplane-mgmt/catalog-info.yaml`
-(snippet in `../../catalog/clusters/README.md`). Then:
+crossplane-mgmt is in the generated kubeconfig
+(`../../hack/gen-oidc-clusters.yaml`, context `crossplane-mgmt`):
 
 ```bash
 kubectl --kubeconfig ~/.kube/harvester-oidc --context crossplane-mgmt auth whoami
 # Username zitadel:<email>, Groups [zitadel:k8s-admin system:authenticated]
 ```
+
+## Last run
+
+**2026-12-07** (#841, phase 1 of #878 on k3s): the first run.
+
+- Before: RBAC `oidc-rbac-crossplane-mgmt` Synced/Healthy (#907, #908); node
+  `k3s-config.yaml` and unit equal to what `vars.yaml` renders; etcd snapshot
+  `pre-oidc-841-crossplane-mgmt-1796638906`; 0 pods not Running/Completed.
+- Run (sthings-rke 26.1207.1602): `ok=28 changed=6 failed=0` -- authn dir +
+  file, k3s config, install script, kubeconfig. **k3s was not restarted**
+  (deploy-configure-rke#63); `sudo systemctl restart k3s` by hand at 10:27 UTC,
+  `/readyz` ok within seconds.
+- After: node Ready on `v1.36.1+k3s1` (unchanged), apiserver
+  `--authentication-config=/etc/rancher/k3s/authn/authentication-config.yaml`,
+  loaded config hash `d4602231…` = the file, 0 pods not Running/Completed,
+  Cilium OK.
+- Step 7: forged token 401 (JWT authenticator ran), device code issued for
+  the kubelogin client. RBAC by impersonation: k8s-admin/edit all yes;
+  k8s-view pods + nodes yes, Secrets and create no; no role nothing.
+- Side effect: k3s no longer sets `anonymous-auth=false` with an
+  authentication config -- anonymous requests get 403 instead of 401,
+  `/version` is public (as on the RKE2 clusters): #910.
+- **Not yet done:** a login by a real user (step 8).
 
 ## If the apiserver does not come back
 
