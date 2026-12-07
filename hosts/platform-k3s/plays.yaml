@@ -1,0 +1,3 @@
+---
+- name: Deploy and configure k3s
+  ansible.builtin.import_playbook: sthings.rke.k3s_cluster
