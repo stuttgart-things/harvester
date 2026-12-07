@@ -1,0 +1,33 @@
+---
+# What the lab-wide ZITADEL roles may do on platform (harvester#841, #878):
+# flux's infra/oidc-rbac, the same objects and names as on homerun2-dev /
+# machinery-hv (component ../components/oidc-rbac there) and, through the
+# argocd catalog, on crossplane-mgmt / app-dev-hv:
+#   zitadel:k8s-admin -> cluster-admin, zitadel:k8s-edit -> edit,
+#   zitadel:k8s-view  -> view, edit + view also oidc-cluster-reader
+#   (namespaces, nodes, storage, CRDs; no Secrets).
+# platform has no infra-platform umbrella, so this is the component's
+# Kustomization (flux infra/platform/components/oidc-rbac/ks-oidc-rbac.yaml,
+# v1.266.1) with its variables resolved.
+#
+# In place BEFORE the apiserver trusts ZITADEL (../../hosts/platform-k3s), so
+# a login never lands without bindings; harmless until then (no token carries
+# the groups). No clash with Rancher's cattle-globalrolebinding-zitadel-*:
+# those bind Rancher users, these bind the apiserver's zitadel:* groups.
+# Removing this file prunes the bindings; OIDC users then have no rights, the
+# admin kubeconfig stays the break-glass path (#574).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: oidc-rbac
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/oidc-rbac

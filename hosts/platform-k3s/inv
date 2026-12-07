@@ -1,0 +1,6 @@
+# platform: one k3s server, bare metal. Static lease (MAC 00:E0:4C:A2:63:AA,
+# docs/install.md) -- still compare with README step 1.
+[initial_master_node]
+192.168.10.134
+[additional_master_nodes]
+[workers]
