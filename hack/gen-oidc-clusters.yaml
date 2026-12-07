@@ -1,0 +1,56 @@
+---
+# Input of hack/gen-oidc-kubeconfig.py (#841): the harvester lab's clusters
+# that take ZITADEL logins, with what a kubeconfig needs about each of them.
+# Only public data -- the API server address and the cluster's own CA
+# certificate (the apiserver hands it to every client in the TLS handshake).
+# No client keys: those stay in the admin kubeconfigs (secrets/, #574).
+#
+# A cluster goes in here once its apiserver trusts ZITADEL (#842). The k3s
+# clusters platform, crossplane-mgmt and app-dev-hv wait for
+# stuttgart-things/deploy-configure-rke#59; each will be one more entry.
+# Refresh an entry (new server or cluster CA after a rebuild) from the admin
+# kubeconfig -- only its clusters[] entry is read:
+#
+#   hack/gen-oidc-kubeconfig.py --import homerun2-dev=~/.kube/homerun2-dev
+#
+# then fill in authnConfig for a new cluster and run
+# hack/gen-oidc-kubeconfig.py, which rewrites docs/kubernetes-oidc/.
+#
+#   server          the node IP, as in the admin kubeconfig: the apiserver
+#                   certificate has no SAN for <cluster>.sthings.lab, only the
+#                   IP and the short host name. The IP is a static lease
+#                   (system-inventory/inventory.yaml); a rebuilt VM with a new
+#                   IP needs this entry refreshed.
+#   authnConfig     the apiserver's AuthenticationConfiguration (#842). Its
+#                   issuer, client ID and ZITADEL CA must match the lab-wide
+#                   one (--authn-config), the generator checks that.
+#   certificateAuthority  the cluster CA (rke2-server-ca), PEM.
+clusters:
+  homerun2-dev:
+    server: https://192.168.10.117:6443
+    authnConfig: vms/homerun2-dev-rke2/authentication-config.yaml
+    certificateAuthority: |
+      -----BEGIN CERTIFICATE-----
+      MIIBejCCAR+gAwIBAgIBADAKBggqhkjOPQQDAjAkMSIwIAYDVQQDDBlya2UyLXNl
+      cnZlci1jYUAxNzg5NjMyNzg2MB4XDTI2MDkxNzA3MTMwNloXDTM2MDkxNDA3MTMw
+      NlowJDEiMCAGA1UEAwwZcmtlMi1zZXJ2ZXItY2FAMTc4OTYzMjc4NjBZMBMGByqG
+      SM49AgEGCCqGSM49AwEHA0IABMOI3zQ182gITE1CLmO1bvR20oZT3s/m7KCKUDgs
+      nPAcYAEFHxwSnqMSRycW4xl1KOQ5LgTa6e+ZI+Zf05rzZJujQjBAMA4GA1UdDwEB
+      /wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBTvFMoaQKuiDGlStzbd
+      +H4E13eh8DAKBggqhkjOPQQDAgNJADBGAiEAiSSRmn8RnZ+fS5ik71gns12/98dK
+      pqM3xehDH53E/ZgCIQC21kXoBT/+j58PQF/D3OSIw3z4wEuJ1Hb1jST2hYE8vg==
+      -----END CERTIFICATE-----
+  machinery-hv:
+    server: https://192.168.10.105:6443
+    authnConfig: vms/machinery-hv-rke2/authentication-config.yaml
+    certificateAuthority: |
+      -----BEGIN CERTIFICATE-----
+      MIIBeTCCAR+gAwIBAgIBADAKBggqhkjOPQQDAjAkMSIwIAYDVQQDDBlya2UyLXNl
+      cnZlci1jYUAxNzkwMjUyNTgyMB4XDTI2MDkyNDExMjMwMloXDTM2MDkyMTExMjMw
+      MlowJDEiMCAGA1UEAwwZcmtlMi1zZXJ2ZXItY2FAMTc5MDI1MjU4MjBZMBMGByqG
+      SM49AgEGCCqGSM49AwEHA0IABD60Kj12fSrzyPVj0TXUPA1KhbyA9hg6Itgs1HF0
+      ixEyh0QZ6EIvJXlIZAp5N8M5DM0QbF3/L2Re/aI2Is3gccujQjBAMA4GA1UdDwEB
+      /wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBQ5GUeu0AYkIw3kHMGL
+      2iEnVqYm2jAKBggqhkjOPQQDAgNIADBFAiA1cf/RoYkqmYNf9ps4nNFx5EeTtc6x
+      uNYjqyfXUNEDBwIhAJt0vJN+N9V8ic9A24Uh0wT5a1TSQf2W3TaK+X2CzoJU
+      -----END CERTIFICATE-----
