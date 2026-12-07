@@ -4,8 +4,8 @@
 # Why catalog/clusters/ and not clusters/, and how it gets ingested:
 # catalog/clusters/README.md.
 #
-# No "kubeconfig (OIDC)" link: k3s, the apiserver takes no ZITADEL logins yet
-# (stuttgart-things/deploy-configure-rke#59). How to add it: README.md.
+# "kubeconfig (OIDC)": ZITADEL logins since 2026-12-07 (harvester#916,
+# hosts/platform-k3s).
 #
 # No dependsOn: platform is not a Harvester VM but its own machine (static
 # lease 192.168.10.134, docs/install.md).
@@ -29,6 +29,12 @@ metadata:
     - url: https://clusterscope.platform.sthings.lab
       title: clusterscope
       icon: dashboard
+    - url: https://backstage.platform.sthings.lab/docs/default/system/harvester/kubernetes-oidc/#platform
+      title: kubeconfig (OIDC)
+      icon: docs
+    - url: https://stuttgart-things.github.io/harvester/docs/kubernetes-oidc/harvester/platform.yaml
+      title: kubeconfig (OIDC) download
+      icon: docs
     - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/platform
       title: Flux configuration
       icon: github

@@ -13,7 +13,7 @@ the sthings-vms provider has a stable `<vm>-harvester-vm` entity for it.
 | machinery-hv | `machinery-hv-cluster` | yes |
 | crossplane-mgmt | `crossplane-mgmt-cluster` | yes (k3s, since 2026-12-07) |
 | app-dev-hv | `app-dev-hv-cluster` | yes (k3s via Rancher, since 2026-12-07) |
-| platform | `platform-cluster` | no (k3s, not rolled out yet) |
+| platform | `platform-cluster` | yes (k3s, since 2026-12-07) |
 | harvester | `harvester-cluster` | no |
 
 ## Why not in clusters/

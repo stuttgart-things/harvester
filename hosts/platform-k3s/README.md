@@ -158,13 +158,38 @@ ZITADEL is up.
 
 ### 8. Login with a ZITADEL user
 
-Once platform is in the generated kubeconfig (`../../hack/gen-oidc-clusters.yaml`,
-context `platform`, a follow-up change):
+platform is in the generated kubeconfig (`../../hack/gen-oidc-clusters.yaml`,
+context `platform`):
 
 ```bash
 kubectl --kubeconfig ~/.kube/harvester-oidc --context platform auth whoami
 # Username zitadel:<email>, Groups [zitadel:k8s-admin system:authenticated]
 ```
+
+## Last run
+
+**2026-12-07** (#841): the first run, sthings-rke 26.1207.1603.
+
+- Before: node v1.35.9+k3s1, `k3s-config.yaml` `a7542ea1…` as expected, 0 pods
+  not Running/Completed, Flux all Ready, 14/14 HTTPRoutes resolved, Rancher
+  clusters ready; RBAC `oidc-rbac` Ready (#916), checked by impersonation
+  (admin/edit all, view no Secrets/create, no role nothing). etcd snapshot
+  `pre-oidc-841-platform-platform-1796659158`.
+- Run 15:59:26-16:04:57 UTC: `ok=31 changed=7 failed=0`. **The role
+  restarted k3s itself** (`Restart k3s to load the changed config`, 16:04:52)
+  and its wait task passed after two retries -- the first real run of
+  deploy-configure-rke#63's fix.
+- After: flag in `k3s-config.yaml`, file 0600 with git's hash (`38ddc491…`),
+  the apiserver's loaded config the same; node Ready, version unchanged. Three
+  pods (capi, turtles, cilium-operator) in `Error` right after the restart,
+  all Running 16 s later. cilium-operator started its Gateway API controller
+  (no `Required GatewayAPI resources are not found`), 14/14 HTTPRoutes
+  resolved, Flux all Ready, OpenBao unsealed, ZITADEL / Rancher / Argo CD /
+  Backstage / OpenBao / Harbor 200, Rancher clusters ready, Cilium OK.
+- Step 7: 0 `oidc.go` errors -- ZITADEL's keys were fetched at 16:05:51,
+  ~1 min after the restart, although ZITADEL runs here. Forged token 401
+  through the JWT authenticator. Anonymous requests 403 instead of 401
+  (#910, as on the other clusters).
 
 ## If OIDC logins fail (Unauthorized)
 
