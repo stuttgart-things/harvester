@@ -156,7 +156,34 @@ kubectl --kubeconfig ~/.kube/harvester-oidc --context crossplane-mgmt auth whoam
 - Side effect: k3s no longer sets `anonymous-auth=false` with an
   authentication config -- anonymous requests get 403 instead of 401,
   `/version` is public (as on the RKE2 clusters): #910.
-- **Not yet done:** a login by a real user (step 8).
+- **OIDC logins first failed** (`Unauthorized`): the apiserver could not
+  resolve the issuer (`oidc authenticator: initializing plugin: … no such
+  host`, every 10 s), see below. Fixed on the router with
+  `host-record=zitadel.platform.sthings.lab,192.168.10.160` (11:48 UTC); the
+  authenticator fetched ZITADEL's keys within seconds, no restart.
+- Step 8: `auth whoami` as sthings → `zitadel:sthings@sthings-edge.com`,
+  groups `[zitadel:k8s-admin system:authenticated]`; `get nodes` works.
+
+## If OIDC logins fail (Unauthorized)
+
+Look at the authenticator first:
+
+```bash
+ssh sthings@192.168.10.108 'sudo journalctl -u k3s --since "-5min" | grep oidc.go | tail -3'
+```
+
+`lookup zitadel.platform.sthings.lab: no such host` while `dig`/`getent` on
+the node resolve the name: the static k3s binary resolves with musl, and the
+router's dnsmasq answers AAAA for wildcard names with NXDOMAIN. Test with the
+k3s binary (a dummy kubeconfig, any token):
+
+```bash
+ssh sthings@192.168.10.108 'printf "apiVersion: v1\nkind: Config\nclusters: [{name: z, cluster: {server: \"https://zitadel.platform.sthings.lab\", insecure-skip-tls-verify: true}}]\nusers: [{name: u, user: {token: x}}]\ncontexts: [{name: c, context: {cluster: z, user: u}}]\ncurrent-context: c\n" > /tmp/kc
+sudo k3s kubectl --kubeconfig /tmp/kc get --raw /debug/healthz; rm /tmp/kc'   # ok
+```
+
+Fix: a `host-record` for the name on the router (`../../docs/install.md`,
+dnsmasq). The authenticator retries every 10 s; no restart needed.
 
 ## If the apiserver does not come back
 

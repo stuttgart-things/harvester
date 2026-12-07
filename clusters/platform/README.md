@@ -382,7 +382,13 @@ kubectl --kubeconfig ~/.kube/platform.sthings.lab -n flux-system annotate fluxin
 
 ```bash
 address=/platform.sthings.lab/192.168.10.160
+host-record=zitadel.platform.sthings.lab,192.168.10.160
 ```
+
+The `host-record` is for the k3s apiservers that verify ZITADEL tokens
+(#841). The wildcard alone answers AAAA with NXDOMAIN, which k3s (musl)
+reads as "no such host". Details: [`docs/install.md`](../../docs/install.md),
+dnsmasq section. Needed here too once platform's own apiserver takes OIDC.
 
 </details>
 

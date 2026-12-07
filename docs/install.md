@@ -216,6 +216,28 @@ local=/sthings.lab/
 address=/infra.sthings.lab/192.168.10.150
 ```
 
+As of 2026-12-07 the router also carries one wildcard per cluster
+(`address=/platform.sthings.lab/192.168.10.160`, crossplane-mgmt `.177`,
+homerun2-dev `.171`, machinery-hv `.178`, app-dev-hv `.173`) and:
+
+`host-record` for the ZITADEL issuer (harvester#841, 2026-12-07): dnsmasq
+answers **AAAA for wildcard names** (`address=/<cluster>.sthings.lab/…`) with
+**NXDOMAIN** instead of "no IPv6 address". The static k3s binary resolves with
+musl and then takes the whole name as unknown: a k3s apiserver with an
+authentication config logs `oidc authenticator: initializing plugin: … lookup
+zitadel.platform.sthings.lab: no such host` every 10 s and rejects every OIDC
+token. glibc (`getent`, `dig`) and Go's own resolver don't trip over it, and
+neither does the RKE2 apiserver. A `host-record` gets the correct AAAA answer
+(NOERROR):
+
+```
+host-record=zitadel.platform.sthings.lab,192.168.10.160
+```
+
+Any other wildcard name a static/musl binary has to resolve needs the same.
+Test with the k3s binary itself, not with `dig`
+(`vms/crossplane-mgmt-k3s/README.md`, "If OIDC logins fail").
+
 Also set: `host-record=matrix.sthings.lab,192.168.10.120`, the led-catcher Pi
 ([`hosts/matrix/`](../hosts/matrix/README.md)).
 
