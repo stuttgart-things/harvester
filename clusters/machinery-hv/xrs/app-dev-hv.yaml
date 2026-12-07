@@ -58,6 +58,9 @@
 #                            ClusterSecretStores vault-homerun2 /
 #                            vault-schmetterpause only exist when the stores
 #                            AppSet is told about them
+#   OIDC (harvester#841)     kube-apiserver --authentication-config from a
+#                            file Rancher writes (spec.rancher below); the
+#                            same ZITADEL config as crossplane-mgmt
 #   backup                   schmetterpause's CNPG backups go to the bucket of
 #                            THIS cluster (app-dev-hv-backup.yaml beside this
 #                            file), not the shared _backup entry
@@ -116,6 +119,41 @@ spec:
     # (README "Log" step 10). Add it back with that entry.
   rancher:
     environmentConfig: rancher-join-sthings-lab
+    # OIDC logins from the lab's ZITADEL (harvester#841, #878): k3s's
+    # kube-apiserver reads the AuthenticationConfiguration Rancher writes to
+    # the node (clusterSpec below). Merged per key over the catalog's
+    # machineGlobalConfig (CNI off, disables stay). A changed arg makes
+    # Rancher re-plan and restart k3s in place -- no new machine (only the
+    # HarvesterConfig, e.g. imageName, replaces the node). Without the file
+    # the apiserver does not start: remove this arg BEFORE the file. Rendered
+    # both stages before the switch: only this arg and machineSelectorFiles
+    # change, on the RancherCluster and the provisioning Cluster.
+    machineGlobalConfig:
+      kube-apiserver-arg:
+        - authentication-config=/var/lib/rancher/k3s/server/authn/authentication-config.yaml
+    # Passed through to the provisioning Cluster (rancher-cluster
+    # spec.clusterSpec). Rancher copies the ConfigMap
+    # fleet-default/app-dev-hv-oidc-authn on platform
+    # (../../platform/clusters/app-dev-hv-oidc-authn.yaml, annotated
+    # rke.cattle.io/object-authorized-for-clusters: app-dev-hv -- without it
+    # Rancher skips the file silently) onto every control-plane machine.
+    # `dynamic`: a later change of the file is written without a restart;
+    # the apiserver reloads it. RBAC: Argo CD oidc-rbac-app-dev-hv
+    # (../../platform/clusters/app-dev-hv-oidc-rbac.yaml).
+    clusterSpec:
+      rkeConfig:
+        machineSelectorFiles:
+          - machineLabelSelector:
+              matchLabels:
+                rke.cattle.io/control-plane-role: "true"
+            fileSources:
+              - configMap:
+                  name: app-dev-hv-oidc-authn
+                  items:
+                    - key: authentication-config.yaml
+                      path: /var/lib/rancher/k3s/server/authn/authentication-config.yaml
+                      permissions: "0600"
+                      dynamic: true
     argocd:
       register: true
       reservation:
