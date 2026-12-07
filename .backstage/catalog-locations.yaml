@@ -7,6 +7,12 @@ metadata:
 spec:
   targets:
     - ../catalog-info.yaml
+    - ../catalog/clusters/app-dev-hv/catalog-info.yaml
+    - ../catalog/clusters/crossplane-mgmt/catalog-info.yaml
+    - ../catalog/clusters/harvester/catalog-info.yaml
+    - ../catalog/clusters/homerun2-dev/catalog-info.yaml
+    - ../catalog/clusters/machinery-hv/catalog-info.yaml
+    - ../catalog/clusters/platform/catalog-info.yaml
     - ../clusters/crossplane-mgmt/xrs/infra/demo-ns/catalog-info.yaml
     - ../clusters/crossplane-mgmt/xrs/infra/martin-demo-ns/catalog-info.yaml
     - ../clusters/crossplane-mgmt/xrs/infra/ollama-gpu/catalog-info.yaml

@@ -1,0 +1,56 @@
+---
+# Backstage catalog entry for the CLUSTER (harvester#841), shaped like the
+# hand-written ones in stuttgart-things/stuttgart-things catalog/clusters/.
+# Why catalog/clusters/ and not clusters/, and how it gets ingested:
+# catalog/clusters/README.md.
+#
+# "kubeconfig (OIDC)": the apiserver takes ZITADEL logins (#842); the cluster
+# is in hack/gen-oidc-clusters.yaml, and hack/gen-oidc-docs-pages.py writes the
+# #machinery-hv anchor and the download file.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: machinery-hv-cluster
+  description: rke2 cluster machinery-hv on Harvester -- Crossplane (machinery profile, ClusterStacks) and Tekton
+  annotations:
+    github.com/project-slug: stuttgart-things/harvester
+  links:
+    - url: https://headlamp.machinery-hv.sthings.lab
+      title: Headlamp
+      icon: dashboard
+    - url: https://flux.machinery-hv.sthings.lab
+      title: Flux UI
+      icon: dashboard
+    - url: https://grafana.machinery-hv.sthings.lab
+      title: Grafana
+      icon: dashboard
+    - url: https://machinery.machinery-hv.sthings.lab
+      title: machinery
+      icon: dashboard
+    - url: https://tekton.machinery-hv.sthings.lab
+      title: Tekton
+      icon: dashboard
+    - url: https://backstage.platform.sthings.lab/docs/default/system/harvester/kubernetes-oidc/#machinery-hv
+      title: kubeconfig (OIDC)
+      icon: docs
+    - url: https://stuttgart-things.github.io/harvester/docs/kubernetes-oidc/harvester/machinery-hv.yaml
+      title: kubeconfig (OIDC) download
+      icon: docs
+    - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/machinery-hv
+      title: Flux configuration
+      icon: github
+  tags:
+    - kubernetes
+    - rke2
+    - harvester
+    - flux
+    - crossplane
+    - oidc
+spec:
+  type: kubernetes-cluster
+  lifecycle: production
+  owner: team-infrastructure
+  system: harvester
+  # The VM, from the sthings-vms provider (harvester-sthings): <vm>-harvester-vm.
+  dependsOn:
+    - resource:default/machinery-hv-harvester-vm

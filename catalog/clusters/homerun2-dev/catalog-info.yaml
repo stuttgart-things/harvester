@@ -1,0 +1,52 @@
+---
+# Backstage catalog entry for the CLUSTER (harvester#841), shaped like the
+# hand-written ones in stuttgart-things/stuttgart-things catalog/clusters/.
+# Why catalog/clusters/ and not clusters/, and how it gets ingested:
+# catalog/clusters/README.md.
+#
+# "kubeconfig (OIDC)": the apiserver takes ZITADEL logins (#842); the cluster
+# is in hack/gen-oidc-clusters.yaml, and hack/gen-oidc-docs-pages.py writes the
+# #homerun2-dev anchor and the download file.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: homerun2-dev-cluster
+  description: rke2 cluster homerun2-dev on Harvester -- the homerun2 and table tennis stacks of the lab
+  annotations:
+    github.com/project-slug: stuttgart-things/harvester
+  links:
+    - url: https://headlamp.homerun2-dev.sthings.lab
+      title: Headlamp
+      icon: dashboard
+    - url: https://flux.homerun2-dev.sthings.lab
+      title: Flux UI
+      icon: dashboard
+    - url: https://grafana.homerun2-dev.sthings.lab
+      title: Grafana
+      icon: dashboard
+    - url: https://portal.homerun2-dev.sthings.lab
+      title: sthings-portal
+      icon: dashboard
+    - url: https://backstage.platform.sthings.lab/docs/default/system/harvester/kubernetes-oidc/#homerun2-dev
+      title: kubeconfig (OIDC)
+      icon: docs
+    - url: https://stuttgart-things.github.io/harvester/docs/kubernetes-oidc/harvester/homerun2-dev.yaml
+      title: kubeconfig (OIDC) download
+      icon: docs
+    - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/homerun2-dev
+      title: Flux configuration
+      icon: github
+  tags:
+    - kubernetes
+    - rke2
+    - harvester
+    - flux
+    - oidc
+spec:
+  type: kubernetes-cluster
+  lifecycle: production
+  owner: team-infrastructure
+  system: harvester
+  # The VM, from the sthings-vms provider (harvester-sthings): <vm>-harvester-vm.
+  dependsOn:
+    - resource:default/homerun2-dev-harvester-vm

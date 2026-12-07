@@ -1,0 +1,43 @@
+---
+# Backstage catalog entry for the CLUSTER (harvester#841), shaped like the
+# hand-written ones in stuttgart-things/stuttgart-things catalog/clusters/.
+# Why catalog/clusters/ and not clusters/, and how it gets ingested:
+# catalog/clusters/README.md.
+#
+# No "kubeconfig (OIDC)" link: k3s, the apiserver takes no ZITADEL logins yet
+# (stuttgart-things/deploy-configure-rke#59). How to add it: README.md.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: crossplane-mgmt-cluster
+  description: k3s cluster crossplane-mgmt on Harvester -- Crossplane for the VM path (XVirtualMachine, AnsibleRun)
+  annotations:
+    github.com/project-slug: stuttgart-things/harvester
+  links:
+    - url: https://grafana.crossplane-mgmt.sthings.lab
+      title: Grafana
+      icon: dashboard
+    - url: https://machinery.crossplane-mgmt.sthings.lab
+      title: machinery
+      icon: dashboard
+    - url: https://tekton.crossplane-mgmt.sthings.lab
+      title: Tekton
+      icon: dashboard
+    # Synced by Argo CD on platform, not by Flux (README.md there).
+    - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/crossplane-mgmt
+      title: Argo CD configuration
+      icon: github
+  tags:
+    - kubernetes
+    - k3s
+    - harvester
+    - argocd
+    - crossplane
+spec:
+  type: kubernetes-cluster
+  lifecycle: production
+  owner: team-infrastructure
+  system: harvester
+  # The VM, from the sthings-vms provider (harvester-sthings): <vm>-harvester-vm.
+  dependsOn:
+    - resource:default/crossplane-mgmt-harvester-vm
