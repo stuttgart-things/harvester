@@ -81,6 +81,19 @@ dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible
 The apiserver reloads it (`reloaded authentication config`) and keeps the
 old one if it rejects it.
 
+**Exception: the `anonymous` section** (#910). The apiserver does not reload
+a file whose `anonymous` differs from the one it started with: it logs
+`anonymous: Forbidden: changed from initial configuration file` and keeps the
+old file -- JWT settings included, so later ZITADEL changes are blocked too.
+After a run that changes it, restart the apiserver container. An rke2-server
+restart would not do it: the static pod manifest is unchanged, so the kubelet
+keeps the running container. The kubelet starts a new one by itself:
+
+```bash
+ssh $ANSIBLE_USER@192.168.10.105 'sudo sh -c "export CRI_CONFIG_FILE=/var/lib/rancher/rke2/agent/etc/crictl.yaml; /var/lib/rancher/rke2/bin/crictl stop \$(/var/lib/rancher/rke2/bin/crictl ps -q --name kube-apiserver)"'
+curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.10.105:6443/version   # 401 with anonymous off (403/200 before)
+```
+
 `vars.yaml` values win over `--parameters` (extra vars file appended after
 them): `install_cilium`, `update_packages` & co. are `false` there for that
 reason.

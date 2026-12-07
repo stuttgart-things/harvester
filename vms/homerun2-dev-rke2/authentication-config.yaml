@@ -12,6 +12,18 @@
 # (../../clusters/homerun2-dev/infra-platform.yaml).
 apiVersion: apiserver.config.k8s.io/v1
 kind: AuthenticationConfiguration
+# ANONYMOUS REQUESTS OFF (#910): without this, an apiserver with an
+# authentication config treats unauthenticated requests as system:anonymous
+# (k3s/RKE2 only set --anonymous-auth=false when there is NO such file), so
+# they get 403 instead of 401 and /version is public. Off restores what every
+# lab cluster had before OIDC: 401 for anything without credentials. No
+# health-endpoint exception: kubelet/RKE2 probes and the k3s supervisor use
+# client certificates, monitoring uses tokens.
+# NOT RELOADED LIVE: the apiserver rejects a reloaded file whose `anonymous`
+# differs from the one it started with (and then keeps the old file, JWT
+# included). A change here needs an apiserver restart -- see the README.
+anonymous:
+  enabled: false
 jwt:
   - issuer:
       url: https://zitadel.platform.sthings.lab
