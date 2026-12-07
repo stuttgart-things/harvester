@@ -37,6 +37,37 @@ stuttgart-things/stuttgart-things#4118).
 | Terraform | [`zitadel-config/`](zitadel-config/README.md): project, roles, the homerun2-dev portal's OIDC client, users |
 | Backup | [`apps/zitadel-backup.yaml`](apps/zitadel-backup.yaml) (#575/#576): CronJob `zitadel-backup`, nightly 02:30 Europe/Berlin -- `pg_dump -Fc` (checked with `pg_restore --list`) plus the `zitadel-config` Terraform state to bucket `platform-zitadel-backup` on platform's MinIO (14 days) and, off-host, on homerun2-dev's MinIO (30 days, writer cannot delete; #753) -- rclone, one remote per target. **Not** in it: the masterkey (Git, SOPS) -- needed for any restore. Restore: [`zitadel-config/README.md`](zitadel-config/README.md#backup-and-restore) |
 
+## When ZITADEL is down (503 on protected UIs)
+
+**Symptom:** a UI behind oauth2-proxy (namespace `oauth2-proxy`) answers
+**503**, the proxy pod is in `CrashLoopBackOff`, and its log says
+`ERROR: Failed to initialise OAuth2 Proxy: error initialising provider: could
+not create provider data: error building OIDC ProviderVerifier ...`.
+**Cause:** oauth2-proxy does OIDC discovery against
+`https://zitadel.platform.sthings.lab` at startup and exits when the issuer is
+unreachable -- platform (or ZITADEL on it) is down, so every SSO in the lab is
+down (2026-12-04 platform host off, 2026-12-07 after the lab boot).
+**Nothing to do:** the pod recovers by itself within minutes of ZITADEL
+answering again (seen both times). Check whether ZITADEL answers again:
+`curl -sk -o /dev/null -w '%{http_code}\n' https://zitadel.platform.sthings.lab/debug/healthz`
+→ `200`.
+
+Until then, local logins next to ZITADEL (#574, #878):
+
+| App | URL | Way in without ZITADEL |
+|---|---|---|
+| clusterscope (oauth2-proxy, [`apps/clusterscope-oauth2-proxy.yaml`](apps/clusterscope-oauth2-proxy.yaml)) | `https://clusterscope.platform.sthings.lab` | `kubectl -n clusterscope port-forward svc/clusterscope 8080` → `http://localhost:8080` (admin kubeconfig) |
+| Rancher | `https://rancher.platform.sthings.lab` | local `admin`, key `BOOTSTRAP_PASSWORD` of `apps/rancher-secrets.enc.yaml` ([`rancher-oidc/`](rancher-oidc/README.md)) |
+| Argo CD | `https://argocd.platform.sthings.lab` | local `admin` stays ([`apps/argocd-platform.yaml`](apps/argocd-platform.yaml)) |
+| Grafana | `https://grafana.platform.sthings.lab` | local `admin`, login form stays on (see Monitoring below) |
+| MinIO console | `https://artifacts-console.platform.sthings.lab` | root login, `MINIO_ADMIN_USER` / `MINIO_ADMIN_PASSWORD` of `apps/minio-secrets.enc.yaml` |
+| Harbor | `https://harbor.platform.sthings.lab` | local `admin`, Secret `goharbor/goharbor-secrets` key `HARBOR_ADMIN_PASSWORD` ([`harbor-config/`](harbor-config/README.md)) |
+| kubectl | -- | the admin kubeconfig always works; OIDC is additional (#842) |
+
+crossplane-mgmt's Tekton/machinery proxies are declared here
+([`clusters/crossplane-mgmt-oauth2-proxy.yaml`](clusters/crossplane-mgmt-oauth2-proxy.yaml));
+their way in is in [`../crossplane-mgmt/README.md`](../crossplane-mgmt/README.md).
+
 ## Monitoring -- kube-prometheus-stack
 
 `https://grafana.platform.sthings.lab` (#490).

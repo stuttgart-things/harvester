@@ -42,6 +42,32 @@ is gone; the admin kubeconfig stays the break-glass path. Checks:
 `curl -sk https://headlamp.machinery-hv.sthings.lab/config` → `auth_type: oidc`;
 `/oidc?cluster=main` → 302 to ZITADEL with client `402191486910922848`.
 
+## When ZITADEL is down (503 on protected UIs)
+
+**Symptom:** a UI behind oauth2-proxy (namespace `oauth2-proxy`) answers
+**503**, the proxy pod is in `CrashLoopBackOff`, and its log says
+`ERROR: Failed to initialise OAuth2 Proxy: error initialising provider: could
+not create provider data: error building OIDC ProviderVerifier ...`.
+**Cause:** oauth2-proxy does OIDC discovery against
+`https://zitadel.platform.sthings.lab` at startup and exits when the issuer is
+unreachable -- platform (or ZITADEL on it) is down, so every SSO in the lab is
+down (2026-12-04 platform host off, 2026-12-07 after the lab boot).
+**Nothing to do:** the pod recovers by itself within minutes of ZITADEL
+answering again (seen both times). Check whether ZITADEL answers again:
+`curl -sk -o /dev/null -w '%{http_code}\n' https://zitadel.platform.sthings.lab/debug/healthz`
+→ `200`.
+
+Until then (#878; admin kubeconfig `~/.kube/machinery-hv`):
+
+| App | URL | Way in without ZITADEL |
+|---|---|---|
+| Tekton Dashboard (oauth2-proxy, [`oauth2-proxy.yaml`](./oauth2-proxy.yaml)) | `https://tekton.machinery-hv.sthings.lab` | `kubectl -n tekton-pipelines port-forward svc/tekton-dashboard 9097` → `http://localhost:9097` |
+| machinery (oauth2-proxy) | `https://machinery.machinery-hv.sthings.lab` | `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080` |
+| Headlamp | `https://headlamp.machinery-hv.sthings.lab` | OIDC only since #888 -- use kubectl |
+| Flux web UI | `https://flux.machinery-hv.sthings.lab` | no local login -- kubectl and the flux CLI |
+| Grafana | `https://grafana.machinery-hv.sthings.lab` | local `admin`, login form stays on ([`kube-prometheus-stack.yaml`](./kube-prometheus-stack.yaml)) |
+| kubectl | -- | the admin kubeconfig always works; OIDC is additional (#842) |
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor

@@ -66,6 +66,32 @@ chart's defaults, image tags included, so the "upgrade" renders the old images.
 >
 > If both are there, delete `harvester-vm-remote-defaults` — nothing manages it.
 
+## When ZITADEL is down (503 on protected UIs)
+
+**Symptom:** a UI behind oauth2-proxy (namespace `oauth2-proxy`) answers
+**503**, the proxy pod is in `CrashLoopBackOff`, and its log says
+`ERROR: Failed to initialise OAuth2 Proxy: error initialising provider: could
+not create provider data: error building OIDC ProviderVerifier ...`.
+**Cause:** oauth2-proxy does OIDC discovery against
+`https://zitadel.platform.sthings.lab` at startup and exits when the issuer is
+unreachable -- platform (or ZITADEL on it) is down, so every SSO in the lab is
+down (2026-12-04 platform host off, 2026-12-07 after the lab boot).
+**Nothing to do:** the pod recovers by itself within minutes of ZITADEL
+answering again (seen both times). Check whether ZITADEL answers again:
+`curl -sk -o /dev/null -w '%{http_code}\n' https://zitadel.platform.sthings.lab/debug/healthz`
+→ `200`.
+
+Until then (#878; admin kubeconfig `~/.kube/crossplane-mgmt`). The proxies are
+the Argo CD Application `oauth2-proxy-crossplane-mgmt` in
+[`../platform/clusters/crossplane-mgmt-oauth2-proxy.yaml`](../platform/clusters/crossplane-mgmt-oauth2-proxy.yaml):
+
+| App | URL | Way in without ZITADEL |
+|---|---|---|
+| Tekton Dashboard (oauth2-proxy) | `https://tekton.crossplane-mgmt.sthings.lab` | `kubectl -n tekton-pipelines port-forward svc/tekton-dashboard 9097` → `http://localhost:9097` |
+| machinery (oauth2-proxy) | `https://machinery.crossplane-mgmt.sthings.lab` | `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080` |
+| Grafana | `https://grafana.crossplane-mgmt.sthings.lab` | local admin, login form stays on; credentials in Secret `monitoring/kube-prometheus-stack-grafana-admin` (`admin-user`, `admin-password`) |
+| kubectl | -- | the admin kubeconfig always works |
+
 ## Kernel pinned to 7.0.0-38-generic (#697)
 
 The node boots **7.0.0-38-generic** on purpose. On 7.0.0-42, the containerd AppArmor
