@@ -209,8 +209,9 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 
 ### sthings-tv-strip
 
-- **`sthings-tv-strip`** 192.168.10.137: Philips Hue Bridge v2 (BSB002, MAC ec:b5:fa:96:e1:51, static lease) with a Hue Play light strip paired over Zigbee (light 2 "Office Strip", room "Office"). Set up locally via the v1 REST API; the workstation's API key is in ~/.config/hue/key.
+- **`sthings-tv-strip`** 192.168.10.137: Philips Hue Bridge v2 (BSB002, MAC ec:b5:fa:96:e1:51, static lease), linked to a Hue account and kept up to date via the Hue app. Drives a Hue Play light strip over Zigbee (light 2 "Office Strip", room "Office") with 7 entertainment channels in the entertainment area "TV". Hyperion.ng on the workstation streams to it (Entertainment API v2). API keys live under ~/.config/hue/ on the workstation.
     - Hue REST API (`192.168.10.137`): Local Hue API (v1 under /api, CLIP v2 under https /clip/v2); needs an app key created with the bridge's link button.
+    - Hue Entertainment streaming (`192.168.10.137:2100`): DTLS stream (UDP) for the entertainment area "TV"; used by Hyperion.ng and Hue Sync, needs a user with a clientkey.
 
 ### wled-matrix
 
