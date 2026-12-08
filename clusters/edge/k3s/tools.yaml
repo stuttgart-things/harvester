@@ -11,7 +11,7 @@
 k9s_version: 0.51.0        # datasource=github-tags depName=derailed/k9s
 flux_version: 2.9.6        # datasource=github-tags depName=fluxcd/flux2 -- = the cluster's Flux
 sops_version: 3.13.3       # datasource=github-tags depName=getsops/sops
-age_version: 1.2.1         # datasource=github-tags depName=FiloSottile/age
+age_version: 1.4.0         # datasource=github-tags depName=FiloSottile/age
 
 bin:
   k9s:
