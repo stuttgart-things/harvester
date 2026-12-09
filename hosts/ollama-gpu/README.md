@@ -312,3 +312,40 @@ chat URL to a server without `bge-m3`.
 
 **Back to gemma3:** set the Backstage chat URL/model back, `systemctl disable --now llama-server`
 on the VM, run step 4 with the default `ollama_models`.
+
+## Troubleshooting: Ask AI slow, LLM on the CPU
+
+**Symptom:** Ask AI takes minutes; the Backstage log stops at
+`Starting to prompt LLM.`; llama-server's `/slots` shows the task with
+`n_prompt_tokens_processed` stuck; `/health` still says `ok`.
+
+**Check:**
+
+```bash
+ssh sthings@192.168.10.147 'nvidia-smi; curl -s localhost:11434/api/ps'
+```
+
+`Failed to initialize NVML: Driver/library version mismatch` and `size_vram: 0`
+mean the NVIDIA packages were updated under the loaded kernel module
+(2026-12-09: unattended-upgrades, 580.178 -> 580.196). The services start
+again with the new libraries, get no CUDA and run on the CPU without an error
+(~7 tok/s instead of ~70).
+
+**Fix without reboot** (Ask AI is gone for 1-2 min):
+
+```bash
+ssh sthings@192.168.10.147 'sudo systemctl stop llama-server ollama \
+  && sudo rmmod nvidia_uvm nvidia_drm nvidia_modeset nvidia \
+  && sudo modprobe nvidia && sudo modprobe nvidia_uvm \
+  && sudo systemctl start ollama llama-server && sleep 20 && nvidia-smi'
+```
+
+Healthy: llama-server ~8.9 GB and Ollama ~0.8 GB in `nvidia-smi`. If a module
+does not unload, reboot the VM.
+
+**Prevention:** since `sthings-container-26.1209.1604` (ansible#1528) step 4
+writes `/etc/apt/apt.conf.d/51nvidia-no-unattended-upgrades`, which keeps the
+driver out of unattended-upgrades. Only a run of the playbook puts it on the VM
+(`--tags driver` is enough; no reboot when the driver is already installed).
+Driver updates are then a planned step: `sudo apt upgrade` by hand, then the
+module reload above or a reboot.
