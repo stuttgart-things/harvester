@@ -45,6 +45,8 @@ resources:
   # -> ../shared/flux-alerts  Flux/FluxInstance not-Ready alerts (#866)
   - flux-monitoring.yaml
   - cicd-platform.yaml
+  # -> ./machinery-policy  machinery CiliumNetworkPolicy, after machinery (#927)
+  - machinery-policy.yaml
   # -> ./pki          the OpenBao CA, after cert-manager
   - pki.yaml
   # -> ./fleet-state  prune: true

@@ -34,7 +34,8 @@
 # config./resources.stuttgart-things.com claims of the cluster it runs on, so
 # platform cannot show the ClusterStacks and RancherClusters that live here.
 # It waits on crossplane-configs, which the machinery profile creates.
-# machinery.machinery-hv.sthings.lab, through the cluster Gateway.
+# Dashboard at https://machinery-portal.machinery-hv.sthings.lab/machinery/
+# (#927 phase 1); machinery.machinery-hv.sthings.lab serves /api + /health.
 #
 # GRPC AUTH IS ON (harvester#753): `machinery-auth-sops` in place of
 # `machinery`. machinery's gRPC API requires a bearer token. `machinery-auth`
@@ -107,9 +108,10 @@ spec:
                   path: /spec/dashboard
                   value:
                     readonly: true
-    # ZITADEL LOGIN IN FRONT OF THE TEKTON DASHBOARD AND MACHINERY
-    # (#878 phase 5): ./oauth2-proxy.yaml routes tekton.<INFRA_DOMAIN> and
-    # machinery.<INFRA_DOMAIN> to an oauth2-proxy each. Two HTTPRoutes for
+    # ZITADEL LOGIN IN FRONT OF THE TEKTON DASHBOARD (#878 phase 5):
+    # ./oauth2-proxy.yaml routes tekton.<INFRA_DOMAIN> to an oauth2-proxy.
+    # (machinery had one too until #927 phase 1; its UI is now behind the
+    # machinery-portal, see MACHINERY_BASE_PATH below.) Two HTTPRoutes for
     # one hostname conflict (the older one wins), so the apps' own routes go:
     # deleted inside their child Kustomizations, which then prune them.
     # Selected by target (kind + name), NOT by namespace: when the child is
@@ -134,22 +136,6 @@ spec:
                 kind: HTTPRoute
                 metadata:
                   name: tekton-dashboard
-    - target:
-        kind: Kustomization
-        name: machinery-httproute
-      patch: |
-        - op: add
-          path: /spec/patches
-          value:
-            - target:
-                kind: HTTPRoute
-                name: machinery
-              patch: |
-                $patch: delete
-                apiVersion: gateway.networking.k8s.io/v1
-                kind: HTTPRoute
-                metadata:
-                  name: machinery
   postBuild:
     substitute:
       APPS_SOURCE: flux-infra
@@ -165,3 +151,10 @@ spec:
       # labels and annotations in ResourceStatus (machinery#116). v-prefixed
       # tag: the same variable names the image and the kustomize artifact.
       MACHINERY_VERSION: v1.20.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery
+      # machinery behind the machinery-portal (#927 phase 1), as LabUL: the
+      # portal forwards /machinery/... unchanged (= the key in
+      # PORTAL_SERVICES, ./machinery-portal.yaml), so the dashboard answers
+      # under that prefix. Own host machinery.<INFRA_DOMAIN>: route-api, /api
+      # and /health only -- the UI only through the portal's login.
+      MACHINERY_BASE_PATH: /machinery
+      MACHINERY_ROUTE: api
