@@ -160,3 +160,8 @@ spec:
       INFRA_GATEWAY_NAMESPACE: default
 
       CROSSPLANE_PROFILE: machinery
+      # machinery: v1.20.0 (#927 phase 0), as LabUL; the flux v1.266.1 default
+      # is v1.19.0. Feature only: label selector for Get/WatchResources, fleet
+      # labels and annotations in ResourceStatus (machinery#116). v-prefixed
+      # tag: the same variable names the image and the kustomize artifact.
+      MACHINERY_VERSION: v1.20.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery

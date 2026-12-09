@@ -104,7 +104,7 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
   cicd-platform.yaml                crossplane (profile machinery) + tekton
   fleet-state.yaml                  -> ./fleet-state   prune: true
   xrs.yaml                          -> ./xrs           prune: FALSE
-  claim-machinery-api.yaml          claim-machinery-api v0.33.0 (claims.machinery-hv.sthings.lab),
+  claim-machinery-api.yaml          claim-machinery-api v0.47.2 (claims.machinery-hv.sthings.lab),
                                     BASE_PATH /claims behind the machinery-portal, own host API only
                                     + -> ./claim-machinery-order (order auth, trust bundle)
   machinery-portal*.yaml            sthings-portal in front of claim-machinery-api (#681):
