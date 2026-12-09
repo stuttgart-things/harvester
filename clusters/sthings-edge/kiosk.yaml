@@ -8,14 +8,17 @@
 # homerun2 sits behind the portal there, and the portal rotates through the homerun2 services itself (/kiosk, portal v0.8.0+):
 # full screen, one after another, services that are down skipped, held on input -- also
 # inside a service UI -- and reloaded after `reset` s idle (homerun2-portal README, Kiosk).
-# So the browser shows one tab, the portal kiosk, and does not rotate itself (Flux was a
-# second tab until 2026-12-09; it is another origin the portal cannot frame).
+# The browser switches between two tabs: the portal kiosk and the LED matrix wall
+# (/matrix/wall, the matrix Pi's full-screen view through the portal). Both sit under
+# kiosk_portal_url, so the box adds the kiosk token to both. (Flux was a tab until 2026-12-09.)
 # The portal is sthings-portal behind a ZITADEL login (clusters/homerun2-dev/sthings-portal.yaml):
 # the box adds kiosk_token=<AUTH_KIOSK_TOKEN> to the portal tab itself (kiosk_portal_url/-token,
 # secrets/edge/kiosk-secrets.enc.yaml, README step 7). Never put the token in this public file.
 tabs:
   - url: https://portal.homerun2-dev.sthings.lab/kiosk?services=overview,core,notify,led,matrix,light,schedule&seconds=30&pause=60&reset=300
     zoom: 200   # the office monitor runs 3840x2160: 200 % reads like 1080p
-rotate_seconds: 0           # one tab: no tab rotation (the portal rotates its services)
-rotate_pause_seconds: 0
-reset_idle_seconds: 300     # 5 min after the last use: back to the kiosk URL
+  - url: https://portal.homerun2-dev.sthings.lab/matrix/wall
+    zoom: 200
+rotate_seconds: 300         # portal kiosk 5 min, LED wall 5 min
+rotate_pause_seconds: 60    # ... but not within 60 s after keyboard/mouse input
+reset_idle_seconds: 300     # 5 min after the last use: all tabs back to these URLs
