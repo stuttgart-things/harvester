@@ -133,31 +133,38 @@ data:
       # Links must be app-relative or http(s). VMs come from the sthingsVms
       # provider (type vm, backstage-vms-config), clusters/claims/images from
       # this repo's catalog-info files.
+      # Phrased with the scope ("we manage", "our Harvester lab"): an open
+      # "which clusters are there?" lets the model list anything it finds in
+      # the docs, LabUL/LabDA included. English questions get English answers.
       pinnedQuestions:
-        - question: Wie viele VMs laufen auf Harvester und welche sind es?
+        - question: Which VMs run on our Harvester host, and how many are there?
           link:
-            title: Alle VMs im Katalog
+            title: Harvester VMs in the catalog
             url: /catalog?filters[kind]=resource&filters[type]=vm
-        - question: Welche Kubernetes-Cluster gibt es?
+        - question: Which Kubernetes clusters do we manage in the Harvester lab, and what is each one for?
           link:
-            title: Alle Cluster im Katalog
+            title: Clusters in the catalog
             url: /catalog?filters[kind]=resource&filters[type]=kubernetes-cluster
-        - question: Welche Crossplane-Claims gibt es und wem gehören sie?
+        - question: How do I get a kubeconfig for one of our Harvester lab clusters (kubectl login via ZITADEL)?
           link:
-            title: Alle Claims im Katalog
-            url: /catalog?filters[kind]=resource&filters[type]=crossplane-claim
-        - question: Welche VM-Templates (Golden Images) gibt es?
+            title: Kubeconfig downloads
+            url: /docs/default/system/harvester/kubernetes-oidc/#kubeconfig-downloads
+        - question: How do I order a VM on our Harvester host?
           link:
-            title: Golden Images im Katalog
-            url: /catalog?filters[kind]=resource&filters[type]=packer-image-golden
-        - question: Wie bestelle ich eine VM auf Harvester?
-          link:
-            title: Harvester VM bestellen
+            title: Order a Harvester VM
             url: /create/templates/default/harvester-vm
-        - question: Wo finde ich die Doku zum Lab und wie fange ich an?
+        - question: Which golden images can I use as VM templates on our Harvester host?
           link:
-            title: Dokumentation
-            url: /docs
+            title: Golden images in the catalog
+            url: /catalog?filters[kind]=resource&filters[type]=packer-image-golden
+        - question: Which Crossplane claims do we run on crossplane-mgmt, and who owns them?
+          link:
+            title: Crossplane claims in the catalog
+            url: /catalog?filters[kind]=resource&filters[type]=crossplane-claim
+        - question: Where does the Harvester lab documentation start, and what should I read first?
+          link:
+            title: Harvester lab docs
+            url: /docs/default/system/harvester
 ---
 # DevTools -> Scheduled Tasks (/devtools, platform only): lists and triggers
 # the scheduled tasks of these plugins. Without this list the tab only says
