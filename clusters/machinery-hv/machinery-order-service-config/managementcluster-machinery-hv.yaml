@@ -1,0 +1,50 @@
+---
+# machinery-hv, the Harvester lab's cluster factory, as the target of the
+# machinery-order-service running on it (#927 phase 3). The service never
+# applies anything: it opens the pull request for ordersPath in
+# stuttgart-things/harvester and reads machinery over gRPC for the live side,
+# the Flux check and the cluster health (`kubectl get mc`).
+apiVersion: order.machinery.stuttgart-things.com/v1alpha1
+kind: ManagementCluster
+metadata:
+  name: machinery-hv
+spec:
+  lab: harvester
+  # Kinds, not templates (who may order a template is its orderRoles in
+  # claim-machinery-api). A template is offered here only if its spec.xr kind
+  # is listed (claim-machinery-api v0.48.0, kcl#444):
+  #  - ManagedNamespace: xr-namespace-minimal / -annotated;
+  #  - AnsibleRun: xr-ansiblerun-minimal / -baseos / -detailed;
+  #  - ClusterStack: no template yet; listed because this cluster builds them.
+  # Not: XVirtualMachine (xr-virtualmachine-*; not served here, only
+  # HarvesterVM) and ClusterbookCluster (clusterbook-cluster-*; no CRD here).
+  # Any other kind is refused with 400 before its pull request.
+  allowedKinds:
+    - ManagedNamespace
+    - AnsibleRun
+    - ClusterStack
+  gitops:
+    repository: stuttgart-things/harvester
+    baseBranch: main
+    # No kustomization.yaml there on purpose: an order is one file
+    # (./orders-xrs/README.md), applied by ../orders.yaml.
+    ordersPath: clusters/machinery-hv/orders-xrs
+  # No adopt (adoptKinds empty = off): the hand-written XRs in ../xrs stay
+  # outside the service. Adopting the ClusterStack app-dev-hv would let an
+  # order's teardown delete a running cluster; LabDA keeps ClusterStack out
+  # of adopt for the same reason. A decision of its own, later.
+  machinery:
+    # In-cluster, plaintext gRPC: no Gateway hop; the bearer token is still
+    # checked. ../machinery-policy/networkpolicy.yaml lets the service in on
+    # 50051.
+    endpoint: machinery.machinery.svc.cluster.local:50051
+    insecure: true
+    tokenSecretRef:
+      # ../machinery-order-service-machinery-grpc.enc.yaml = MACHINERY_AUTH_TOKEN
+      # of ../machinery-auth-sops-secrets.enc.yaml -- rotate both together.
+      name: machinery-grpc
+      key: token
+  flux:
+    name: machinery-hv-orders-xrs
+    namespace: flux-system
+  # No autoMerge: every order PR is merged by hand.

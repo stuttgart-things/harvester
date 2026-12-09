@@ -42,3 +42,15 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    # machinery-order-service (#927 phase 3): the ManagementCluster
+    # machinery-hv's health check and order follow-up over gRPC (in-cluster,
+    # bearer token machinery-grpc). Same three-key match as the portal.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: machinery-order-service
+            app.kubernetes.io/name: machinery-order-service
+            io.cilium.k8s.policy.serviceaccount: machinery-order-service
+      toPorts:
+        - ports:
+            - port: "50051"
+              protocol: TCP

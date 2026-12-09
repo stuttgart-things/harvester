@@ -99,7 +99,7 @@ runs on the 0.7.4 one. stuttgart-things/flux#506 has the full history.
 ```
 clusters/machinery-hv/              flux-system syncs this -- only what kustomization.yaml lists
   kustomization.yaml                the Flux objects below, NOT the subdirectories
-  git-repos.yaml                    flux-infra / flux-apps @ v1.266.1, flux-machinery @ v1.277.0 (#927)
+  git-repos.yaml                    flux-infra / flux-apps @ v1.266.1, flux-machinery @ v1.278.0 (#927)
   infra-platform.yaml               cilium, cert-manager + OpenBao issuer, openebs, UIs
   cicd-platform.yaml                crossplane (profile machinery) + tekton
   fleet-state.yaml                  -> ./fleet-state   prune: true
@@ -109,6 +109,8 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
                                     + -> ./claim-machinery-order (order auth, trust bundle)
   machinery-order-service*.yaml     machinery-order-service (#927): namespace, environment,
                                     CA, 3 SOPS Secrets, CNP, the app
+  machinery-order-service-config/   its ManagementCluster machinery-hv (#927 phase 3)
+  orders.yaml, orders-xrs/          the orders it writes, one file each, prune: false
   machinery-portal*.yaml            sthings-portal in front of claim-machinery-api (#681):
                                     namespace, auth Secret (SOPS), ZITADEL CA, portal + route
   pki.yaml                          -> ./pki  (the OpenBao CA, after cert-manager)
@@ -256,6 +258,13 @@ the flux component) and
     `machinery-auth-sops-secrets.enc.yaml`), named by the ManagementCluster.
 - **No Reloader:** after a change of the ConfigMap or a Secret,
   `kubectl -n machinery-order-service rollout restart deploy/machinery-order-service`.
+- **Target cluster:** the ManagementCluster `machinery-hv`
+  ([`machinery-order-service-config/managementcluster-machinery-hv.yaml`](./machinery-order-service-config/managementcluster-machinery-hv.yaml),
+  `kubectl get mc`): `allowedKinds` ManagedNamespace, AnsibleRun, ClusterStack;
+  orders as one file each in [`orders-xrs/`](./orders-xrs/README.md), applied
+  by `machinery-hv-orders-xrs` ([`orders.yaml`](./orders.yaml), `prune: false`);
+  machinery in-cluster on :50051. No adopt: the XRs in `xrs/` stay
+  hand-written.
 
 ## Open points
 

@@ -1,0 +1,34 @@
+---
+# The orders of machinery-order-service (#927 phase 3), one file per order in
+# ./orders-xrs (no kustomization.yaml there, see its README). Like
+# ./xrs.yaml and for the same reasons: prune: false -- a moved or dropped
+# file must not tear anything down; wait: false -- an XR reports its own
+# readiness, the service follows it through machinery; dependsOn
+# machinery-hv-fleet-state -- orders resolve provider configs and
+# EnvironmentConfigs at render time.
+#
+# The ManagementCluster names this Kustomization in spec.flux: an order counts
+# as applied once its lastAppliedRevision is at or past the merge (machinery
+# watches Kustomizations with the info field Revision).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-hv-orders-xrs
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: cicd
+spec:
+  interval: 1h
+  retryInterval: 5m
+  timeout: 5m
+  force: false
+  prune: false
+  suspend: false
+  wait: false
+  dependsOn:
+    - name: machinery-hv-fleet-state
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/machinery-hv/orders-xrs
