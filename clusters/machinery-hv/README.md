@@ -65,6 +65,7 @@ Until then (#878; admin kubeconfig `~/.kube/machinery-hv`):
 | machinery (oauth2-proxy) | `https://machinery.machinery-hv.sthings.lab` | `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080` |
 | Headlamp | `https://headlamp.machinery-hv.sthings.lab` | OIDC only since #888 -- use kubectl |
 | Flux web UI | `https://flux.machinery-hv.sthings.lab` | no local login -- kubectl and the flux CLI |
+| machinery-portal ([`machinery-portal.yaml`](./machinery-portal.yaml), #681) | `https://machinery-portal.machinery-hv.sthings.lab` | local emergency user, key `users` of `machinery-portal-auth.enc.yaml` (below, "machinery-portal") |
 | Grafana | `https://grafana.machinery-hv.sthings.lab` | local `admin`, login form stays on ([`kube-prometheus-stack.yaml`](./kube-prometheus-stack.yaml)) |
 | kubectl | -- | the admin kubeconfig always works; OIDC is additional (#842) |
 
@@ -103,8 +104,11 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
   cicd-platform.yaml                crossplane (profile machinery) + tekton
   fleet-state.yaml                  -> ./fleet-state   prune: true
   xrs.yaml                          -> ./xrs           prune: FALSE
-  claim-machinery-api.yaml          claim-machinery-api v0.30.0 (claims.machinery-hv.sthings.lab)
+  claim-machinery-api.yaml          claim-machinery-api v0.33.0 (claims.machinery-hv.sthings.lab),
+                                    BASE_PATH /claims behind the machinery-portal
                                     + -> ./claim-machinery-order (order auth, trust bundle)
+  machinery-portal*.yaml            sthings-portal in front of claim-machinery-api (#681):
+                                    namespace, auth Secret (SOPS), ZITADEL CA, portal + route
   pki.yaml                          -> ./pki  (the OpenBao CA, after cert-manager)
   openbao/                          the cert-manager auth mount, as homerun2-dev
   fleet-state/                      provider configs, EnvironmentConfigs, secrets
@@ -154,6 +158,57 @@ name swapped; read its warnings there, they all apply.
 9. **First order**: list `app-dev-hv.yaml` in
    [`./xrs`](./xrs/README.md) once the open points
    below are answered.
+
+## machinery-portal (#681)
+
+[sthings-portal](https://github.com/stuttgart-things/flux/tree/main/apps/sthings-portal)
+at `https://machinery-portal.machinery-hv.sthings.lab`, in front of
+claim-machinery-api: the UI is at `/claims/ui/`. Configured in
+[`machinery-portal.yaml`](./machinery-portal.yaml), a written-out copy of the
+flux component like homerun2-dev's portal; the settings follow LabDA's
+machinery-portal.
+
+- **Login:** ZITADEL on platform, client `machinery-portal-machinery-hv` of the
+  **sthings-backstage** project (`../platform/zitadel-config`,
+  `claim_machinery_portals`). Only users with a Backstage role get in
+  (`backstage-platform` / `backstage-developer`, `users.auto.tfvars`). Their
+  roles are forwarded to claim-machinery-api as `X-Forwarded-Groups`; the API
+  does not trust them yet (`AUTH_TRUST_FORWARDED_USER` off, step 2 of #681).
+- **Emergency access:** the local user `emergency` from the key `users` of
+  `machinery-portal-auth.enc.yaml` (#574). Test it after every change of the
+  Secret.
+- **No Reloader here:** after a change of the Secret or the CA,
+  `kubectl -n machinery-portal rollout restart deploy/sthings-portal`.
+
+The Secret `machinery-portal-auth` needs the client secret from ZITADEL. To
+(re)create it -- the password is asked twice on the terminal, nothing lands
+outside `/dev/shm` and the encrypted file:
+
+```bash
+cd ~/projects/harvester
+umask 077
+python3 -c 'import bcrypt, getpass; p = getpass.getpass("Password: ").encode(); assert p == getpass.getpass("Retype: ").encode(), "passwords differ"; print("emergency:" + bcrypt.hashpw(p, bcrypt.gensalt()).decode())' \
+  > /dev/shm/mp-users && test -s /dev/shm/mp-users || echo "bcrypt FAILED"
+KUBECONFIG=~/.kube/platform.sthings.lab terraform -chdir=clusters/platform/zitadel-config \
+  output -json claim_machinery_portal_client_secrets | jq -j '."machinery-portal-machinery-hv"' > /dev/shm/mp-client-secret
+openssl rand -base64 48 | tr -d '\n' > /dev/shm/mp-session-key
+
+kubectl create secret generic machinery-portal-auth -n machinery-portal \
+    --from-file=users=/dev/shm/mp-users \
+    --from-file=session-key=/dev/shm/mp-session-key \
+    --from-file=oidc-client-secret=/dev/shm/mp-client-secret \
+    --dry-run=client -o yaml \
+  | sops --encrypt --age age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm \
+      --encrypted-regex '^(data|stringData)$' --input-type yaml --output-type yaml /dev/stdin \
+  > clusters/machinery-hv/machinery-portal-auth.enc.yaml
+rm -f /dev/shm/mp-users /dev/shm/mp-client-secret /dev/shm/mp-session-key
+```
+
+Check after the rollout:
+
+```bash
+curl -sk -o /dev/null -w '%{http_code}\n' https://machinery-portal.machinery-hv.sthings.lab/claims/ui/   # 302 to the login
+```
 
 ## Open points
 

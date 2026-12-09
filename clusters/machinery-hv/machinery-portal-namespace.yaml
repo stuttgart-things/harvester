@@ -1,0 +1,12 @@
+---
+# Namespace of the machinery-portal (./machinery-portal.yaml, #681). Shipped
+# here, beside its SOPS Secret, and not by the portal's Kustomization:
+# flux-system applies this file and ./machinery-portal-auth.enc.yaml in one go,
+# the Namespace first (stuttgart-things/flux apps/sthings-portal/README.md,
+# Instances).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: machinery-portal
+  labels:
+    app.kubernetes.io/managed-by: flux

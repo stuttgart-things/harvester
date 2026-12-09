@@ -1,0 +1,208 @@
+---
+# machinery-portal on machinery-hv (#681 step 1): sthings-portal in front of
+# claim-machinery-api (/claims/), at https://machinery-portal.machinery-hv.sthings.lab.
+# Login through ZITADEL on the platform cluster
+# (https://zitadel.platform.sthings.lab), the local users as emergency access
+# (#574: SSO only next to a tested local admin).
+#
+# A copy of stuttgart-things/flux apps/platform/components/sthings-portal with
+# this cluster's values filled in, like ../homerun2-dev/sthings-portal.yaml:
+# machinery-hv has no apps-platform bundle. Keep it in step with the component
+# (version, patches) -- the settings follow LabDA's machinery-portal
+# (stuttgart-things clusters/labda/vsphere/machinery/apps/platform.yaml).
+#
+# OIDC client: machinery-portal-machinery-hv, a client of the
+# sthings-backstage project (not of sthings-portal): ZITADEL asserts only the
+# roles of the client's own project, and the portal must forward the user's
+# Backstage roles (X-Forwarded-Groups) for claim-machinery-api's identity-bound
+# orders (step 2). Login therefore needs a Backstage role
+# (backstage-platform / backstage-developer, ../platform/zitadel-config
+# users.auto.tfvars); ZITADEL's project role check refuses everyone else.
+#
+# REQUIRES in namespace machinery-portal (./machinery-portal-namespace.yaml):
+#   * Secret machinery-portal-auth (./machinery-portal-auth.enc.yaml): users
+#     (emergency access), session-key, oidc-client-secret (Terraform output
+#     claim_machinery_portal_client_secrets of ../platform/zitadel-config);
+#     README.md, "machinery-portal";
+#   * ConfigMap machinery-portal-oidc-ca (./machinery-portal-oidc-ca.yaml).
+# Without the Secret the portal refuses to start and this Kustomization times
+# out. NO RELOADER on this cluster: after a change of either, kubectl -n
+# machinery-portal rollout restart deploy/sthings-portal.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: machinery-portal-kustomize
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+spec:
+  interval: 1h
+  suspend: false
+  url: oci://ghcr.io/stuttgart-things/sthings-portal-kustomize
+  # The artifact pins the image to the same tag: one version for both.
+  ref:
+    tag: v0.16.0 # datasource=docker depName=ghcr.io/stuttgart-things/sthings-portal-kustomize
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-portal
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+spec:
+  # The service behind it; the portal itself starts without it.
+  dependsOn:
+    - name: claim-machinery-api
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: OCIRepository
+    name: machinery-portal-kustomize
+  path: ./
+  # The artifact says `homerun2`; this moves every object.
+  targetNamespace: machinery-portal
+  patches:
+    # The route is machinery-portal-routes (below).
+    - target:
+        kind: HTTPRoute
+        name: sthings-portal
+      patch: |
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: HTTPRoute
+        metadata:
+          name: sthings-portal
+        $patch: delete
+    # Settings. PORTAL_SERVICES is `key|Title=url`; the portal forwards
+    # /<key>/... unchanged, so the key equals CLAIM_MACHINERY_API_BASE_PATH in
+    # ./claim-machinery-api.yaml. Empty AUTH_OIDC_ALLOWED_GROUPS: everyone
+    # ZITADEL lets through (= has a Backstage role, see above), as on LabDA.
+    # AUTH_OIDC_GROUPS_CLAIM: the project-specific claim of sthings-backstage
+    # (399985216216629471 = output backstage_project_id = claim_machinery_audience),
+    # so a wrong client fails visibly (no groups) instead of forwarding the
+    # roles of another project. Default scopes suffice: own project.
+    - target:
+        kind: ConfigMap
+        name: sthings-portal-config
+      patch: |
+        apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: sthings-portal-config
+        data:
+          PORTAL_SERVICES: "claims|Claims=http://claim-machinery-api.claim-machinery.svc.cluster.local:8080"
+          PORTAL_REDIRECTS: ""
+          PORTAL_THEME: "machinery"
+          PORTAL_TITLE: ""
+          PORTAL_SUBTITLE: "Harvester lab"
+          AUTH_MODE: oidc
+          AUTH_USERS_FILE: /etc/portal/auth/users
+          AUTH_SESSION_TTL: "12h"
+          AUTH_OIDC_ISSUER: "https://zitadel.platform.sthings.lab"
+          # Not a secret, digits only -- keep it quoted:
+          #   terraform -chdir=../platform/zitadel-config output -json claim_machinery_portal_client_ids | jq -r '."machinery-portal-machinery-hv"'
+          AUTH_OIDC_CLIENT_ID: "399985216468418783"
+          AUTH_OIDC_REDIRECT_URL: "https://machinery-portal.machinery-hv.sthings.lab/auth/callback"
+          AUTH_OIDC_NAME: "Zitadel"
+          AUTH_OIDC_ALLOWED_GROUPS: ""
+          AUTH_OIDC_SCOPES: ""
+          AUTH_OIDC_GROUPS_CLAIM: "urn:zitadel:iam:org:project:399985216216629471:roles"
+          AUTH_OIDC_CA_FILE: "/etc/portal/oidc-ca/ca.crt"
+          PORTAL_FAVICON: ""
+    # The Secret's keys and the files, as the component renders them.
+    - target:
+        kind: Deployment
+        name: sthings-portal
+      patch: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: sthings-portal
+        spec:
+          template:
+            spec:
+              containers:
+                - name: sthings-portal
+                  env:
+                    - name: AUTH_SESSION_KEY
+                      valueFrom:
+                        secretKeyRef:
+                          name: machinery-portal-auth
+                          key: session-key
+                          optional: true
+                    - name: AUTH_KIOSK_TOKEN
+                      valueFrom:
+                        secretKeyRef:
+                          name: machinery-portal-auth
+                          key: kiosk-token
+                          optional: true
+                    - name: AUTH_OIDC_CLIENT_SECRET
+                      valueFrom:
+                        secretKeyRef:
+                          name: machinery-portal-auth
+                          key: oidc-client-secret
+                          optional: true
+                  volumeMounts:
+                    - name: auth
+                      mountPath: /etc/portal/auth
+                      readOnly: true
+                    - name: oidc-ca
+                      mountPath: /etc/portal/oidc-ca
+                      readOnly: true
+              volumes:
+                - name: auth
+                  secret:
+                    secretName: machinery-portal-auth # pragma: allowlist secret
+                    optional: true
+                    items:
+                      - key: users
+                        path: users
+                - name: oidc-ca
+                  configMap:
+                    name: machinery-portal-oidc-ca
+                    optional: true
+                    items:
+                      - key: ca.crt
+                        path: ca.crt
+---
+# The route, once the portal is Ready: Cilium resolves a route's backendRefs
+# once, and a route applied before its Service serves 500 for good.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-portal-routes
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+spec:
+  dependsOn:
+    - name: machinery-portal
+    - name: cilium-gateway
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-apps
+  path: ./apps/sthings-portal/route
+  postBuild:
+    substitute:
+      STHINGS_PORTAL_NAMESPACE: "machinery-portal"
+      # Also in AUTH_OIDC_REDIRECT_URL above and at ZITADEL
+      # (claim_machinery_portals in ../platform/zitadel-config/lab.auto.tfvars):
+      # the client is registered for exactly this origin.
+      STHINGS_PORTAL_HOST: "machinery-portal.machinery-hv.sthings.lab"
+      GATEWAY_NAME: "machinery-hv-sthings-gateway"
+      GATEWAY_NAMESPACE: "default"
