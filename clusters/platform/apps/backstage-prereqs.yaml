@@ -187,6 +187,43 @@ data:
           - rag-ai
           - catalog
 ---
+# Ordering through machinery-order-service (#927 phase 6a; sthings-backstage
+# docs/machinery-order.md, image >= v1.57.0): the scaffolder fields
+# MachineryOrder*, the action machinery-order:create and the template "Order
+# from catalog" (backstage-resources templates/order-from-catalog) talk to the
+# order service on machinery-hv with the USER's ZITADEL access token (JWT since
+# zitadel-config sets access_token_type on the backstage app).
+#  - baseUrl: backend only; the service's own host serves the API only
+#    (route-api), TLS through NODE_EXTRA_CA_CERTS (backstage-ca-env).
+#  - uiUrl: links to <uiUrl>/ui/orders/<id> -- the order page in the
+#    machinery-portal, where the user is logged in through ZITADEL too.
+#  - zitadelProjectId: the audience the service accepts = sthings-backstage
+#    (zitadel-config output backstage_project_id). Quoted: digits only.
+# additionalScopes: the user's sign-in token already carries the project
+# audience and roles, so ordering needs no second login. Backstage REPLACES
+# arrays when it merges config files, so offline_access (refresh token, see
+# backstage-app-config) is restated here -- keep both lists in step.
+# Mounted as app-config.orders.yaml through extraAppConfig in backstage.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-orders-config
+  namespace: backstage
+data:
+  app-config.orders.yaml: |
+    machineryOrder:
+      baseUrl: https://orders.machinery-hv.sthings.lab
+      uiUrl: https://machinery-portal.machinery-hv.sthings.lab/orders
+      zitadelProjectId: "399985216216629471"
+    auth:
+      providers:
+        oidc:
+          development:
+            additionalScopes:
+              - offline_access
+              - urn:zitadel:iam:org:project:id:399985216216629471:aud
+              - urn:zitadel:iam:org:project:roles
+---
 # VM entity provider (sthings-backstage plugins/catalog-backend-module-
 # sthings-vms, Harvester source since v1.17.0): mirrors the KubeVirt VMs of the
 # Harvester cluster into the catalog as Resource entities <vm>-harvester-vm.
