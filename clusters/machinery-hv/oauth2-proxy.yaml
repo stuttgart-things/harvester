@@ -1,17 +1,17 @@
 ---
-# ZITADEL login in front of the Tekton Dashboard and machinery (#878
-# phase 5): neither has a login of its own, both were open to the lab network.
-# flux infra/oauth2-proxy (v1.266.1), one instance per app, both in the
-# namespace oauth2-proxy with ONE Secret and ONE CA:
+# ZITADEL login in front of the Tekton Dashboard (#878 phase 5): it has no
+# login of its own and was open to the lab network. flux infra/oauth2-proxy
+# (v1.266.1) in the namespace oauth2-proxy with ONE Secret and ONE CA.
+# machinery had a second instance here until #927 phase 1: its dashboard is
+# now behind the machinery-portal (./machinery-portal.yaml, /machinery/).
 #   * client oauth2-proxy-machinery-hv (ZITADEL project kubernetes,
 #     terraform kubernetes_oauth2_proxies in clusters/platform/zitadel-config)
 #     -- who may log in: users with a k8s-admin/-edit/-view role (project role
 #     check); no role, no token;
 #   * Secret oauth2-proxy (./oauth2-proxy.enc.yaml): client-id, client-secret,
-#     cookie-secret. The cookie is set for .machinery-hv.sthings.lab with the
-#     same secret, so one login opens both;
-#   * the apps' own routes are deleted in ./cicd-platform.yaml -- the proxies'
-#     HTTPRoutes take the hostnames.
+#     cookie-secret (cookie for .machinery-hv.sthings.lab);
+#   * the dashboard's own route is deleted in ./cicd-platform.yaml -- the
+#     proxy's HTTPRoute takes the hostname.
 # Without ZITADEL: kubectl port-forward to the Services (admin kubeconfig).
 apiVersion: v1
 kind: Namespace
@@ -94,41 +94,4 @@ spec:
       GATEWAY_NAME: machinery-hv-sthings-gateway
       GATEWAY_NAMESPACE: default
       HOSTNAME: tekton
-      DOMAIN: machinery-hv.sthings.lab
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: machinery-oauth2-proxy
-  namespace: flux-system
-  labels:
-    app.kubernetes.io/managed-by: flux
-    kustomization.stuttgart-things.com/type: infrastructure
-spec:
-  dependsOn:
-    - name: machinery
-  interval: 1h
-  retryInterval: 1m
-  timeout: 5m
-  force: false
-  prune: true
-  suspend: false
-  wait: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-infra
-  path: ./infra/oauth2-proxy
-  postBuild:
-    substitute:
-      OAUTH2_PROXY_NAME: machinery-oauth2-proxy
-      OAUTH2_PROXY_NAMESPACE: oauth2-proxy
-      OAUTH2_PROXY_UPSTREAM: http://machinery.machinery.svc.cluster.local:8080
-      OAUTH2_PROXY_ISSUER: https://zitadel.platform.sthings.lab
-      OAUTH2_PROXY_SECRET_NAME: oauth2-proxy # pragma: allowlist secret
-      OAUTH2_PROXY_CA_CONFIGMAP: cluster-trust-bundle
-      OAUTH2_PROXY_CA_KEY: trust-bundle.pem
-      OAUTH2_PROXY_VERSION: "10.7.4" # datasource=helm depName=oauth2-proxy registryUrl=https://oauth2-proxy.github.io/manifests
-      GATEWAY_NAME: machinery-hv-sthings-gateway
-      GATEWAY_NAMESPACE: default
-      HOSTNAME: machinery
       DOMAIN: machinery-hv.sthings.lab

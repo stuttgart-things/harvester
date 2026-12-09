@@ -24,8 +24,8 @@ metadata:
     - url: https://grafana.machinery-hv.sthings.lab
       title: Grafana
       icon: dashboard
-    - url: https://machinery.machinery-hv.sthings.lab
-      title: machinery
+    - url: https://machinery-portal.machinery-hv.sthings.lab/
+      title: machinery-portal (machinery, claims)
       icon: dashboard
     - url: https://tekton.machinery-hv.sthings.lab
       title: Tekton

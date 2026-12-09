@@ -138,7 +138,9 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 - **`machinery-hv-gateway`** 192.168.10.178: Cilium LB VIP (Clusterbook 178:ASSIGNED:DNS:machinery-hv) of the cluster Gateway; *.machinery-hv.sthings.lab.
     - Headlamp (`headlamp.machinery-hv.sthings.lab`): Kubernetes UI.
     - Flux web (`flux.machinery-hv.sthings.lab`): Flux UI.
-    - machinery (`machinery.machinery-hv.sthings.lab`): Dashboard over the cluster's Crossplane claims (ClusterStack, RancherCluster, ...).
+    - machinery-portal (`machinery-portal.machinery-hv.sthings.lab`): sthings-portal with ZITADEL login (local emergency user): machinery dashboard under /machinery/, claim-machinery-api UI under /claims/ (harvester#681, #927).
+    - machinery (`machinery.machinery-hv.sthings.lab`): API (/api, /health) of the dashboard over the cluster's Crossplane claims (ClusterStack, RancherCluster, ...); the UI is in the machinery-portal.
+    - claim-machinery-api (`claims.machinery-hv.sthings.lab`): Claim rendering API (/api, /health, /version, /openapi); orders need a ZITADEL token, the UI is in the machinery-portal.
 
 ### matrix
 

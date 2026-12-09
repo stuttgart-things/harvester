@@ -1,0 +1,26 @@
+---
+# machinery's CiliumNetworkPolicy (#927 phase 1), in the namespace the
+# cicd-platform bundle's `machinery` Kustomization creates -- hence a
+# Kustomization of its own after it: on a fresh bootstrap flux-system would
+# fail its dry run on an object in a namespace that does not exist yet (as
+# claim-machinery-order, ./claim-machinery-api.yaml).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-policy
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: cicd
+spec:
+  dependsOn:
+    - name: machinery
+  interval: 1h
+  retryInterval: 2m
+  timeout: 2m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/machinery-hv/machinery-policy

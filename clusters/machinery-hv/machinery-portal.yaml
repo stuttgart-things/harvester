@@ -80,9 +80,10 @@ spec:
         metadata:
           name: sthings-portal
         $patch: delete
-    # Settings. PORTAL_SERVICES is `key|Title=url`; the portal forwards
-    # /<key>/... unchanged, so the key equals CLAIM_MACHINERY_API_BASE_PATH in
-    # ./claim-machinery-api.yaml. Empty AUTH_OIDC_ALLOWED_GROUPS: everyone
+    # Settings. PORTAL_SERVICES is `key|Title=url`, in navigation order (as
+    # LabUL); the portal forwards /<key>/... unchanged, so each key equals the
+    # service's base path: MACHINERY_BASE_PATH in ./cicd-platform.yaml (#927
+    # phase 1), CLAIM_MACHINERY_API_BASE_PATH in ./claim-machinery-api.yaml. Empty AUTH_OIDC_ALLOWED_GROUPS: everyone
     # ZITADEL lets through (= has a Backstage role, see above), as on LabDA.
     # AUTH_OIDC_GROUPS_CLAIM: the project-specific claim of sthings-backstage
     # (399985216216629471 = output backstage_project_id = claim_machinery_audience),
@@ -97,7 +98,7 @@ spec:
         metadata:
           name: sthings-portal-config
         data:
-          PORTAL_SERVICES: "claims|Claims=http://claim-machinery-api.claim-machinery.svc.cluster.local:8080"
+          PORTAL_SERVICES: "machinery|Machinery=http://machinery.machinery.svc.cluster.local:8080,claims|Claims=http://claim-machinery-api.claim-machinery.svc.cluster.local:8080"
           PORTAL_REDIRECTS: ""
           PORTAL_THEME: "machinery"
           PORTAL_TITLE: ""

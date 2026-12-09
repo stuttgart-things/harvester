@@ -551,11 +551,23 @@ hosts:
       - name: Flux web
         fqdn: flux.machinery-hv.sthings.lab
         description: Flux UI.
+      - name: machinery-portal
+        fqdn: machinery-portal.machinery-hv.sthings.lab
+        description: >-
+          sthings-portal with ZITADEL login (local emergency user): machinery
+          dashboard under /machinery/, claim-machinery-api UI under /claims/
+          (harvester#681, #927).
       - name: machinery
         fqdn: machinery.machinery-hv.sthings.lab
         description: >-
-          Dashboard over the cluster's Crossplane claims (ClusterStack,
-          RancherCluster, ...).
+          API (/api, /health) of the dashboard over the cluster's Crossplane
+          claims (ClusterStack, RancherCluster, ...); the UI is in the
+          machinery-portal.
+      - name: claim-machinery-api
+        fqdn: claims.machinery-hv.sthings.lab
+        description: >-
+          Claim rendering API (/api, /health, /version, /openapi); orders
+          need a ZITADEL token, the UI is in the machinery-portal.
 
   # ---------------------------------------------------------------------------
   # crossplane-mgmt: Crossplane for the VM path, fed by Argo CD on platform.

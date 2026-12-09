@@ -1,0 +1,44 @@
+---
+# Who may talk to machinery at all (#927 phase 1). Its dashboard has no login
+# of its own; since phase 1 the UI is meant to be reached only through the
+# machinery-portal (ZITADEL / emergency login) -- the own host
+# machinery.machinery-hv.sthings.lab serves /api and /health only (route-api,
+# ../cicd-platform.yaml). This keeps other pods in the cluster from reading it
+# past the portal. Callers, as Hubble saw them (2026-12-09):
+#  * host: the kubelet's probes (gRPC :50051) and the kube-apiserver proxy;
+#  * ingress: the Cilium Gateway -- /api and /health on the own host;
+#  * the machinery-portal: the proxied dashboard under /machinery.
+# No gRPC client yet. machinery-order-service (#927 phase 2/3) reads machinery
+# over gRPC in-cluster: add it here (:50051) in that PR. No ServiceMonitor
+# scrapes machinery. Egress is not touched (no egress section).
+#
+# The portal is matched by namespace, name label AND ServiceAccount: a label
+# alone is set by whoever writes a pod spec in that namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: machinery-ingress
+  namespace: machinery
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: machinery
+  ingress:
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "50051"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: machinery-portal
+            app.kubernetes.io/name: sthings-portal
+            io.cilium.k8s.policy.serviceaccount: sthings-portal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

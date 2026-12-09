@@ -62,7 +62,7 @@ Until then (#878; admin kubeconfig `~/.kube/machinery-hv`):
 | App | URL | Way in without ZITADEL |
 |---|---|---|
 | Tekton Dashboard (oauth2-proxy, [`oauth2-proxy.yaml`](./oauth2-proxy.yaml)) | `https://tekton.machinery-hv.sthings.lab` | `kubectl -n tekton-pipelines port-forward svc/tekton-dashboard 9097` → `http://localhost:9097` |
-| machinery (oauth2-proxy) | `https://machinery.machinery-hv.sthings.lab` | `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080` |
+| machinery (in the machinery-portal since #927) | `https://machinery-portal.machinery-hv.sthings.lab/machinery/` | the portal's emergency user, or `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080/machinery/` |
 | Headlamp | `https://headlamp.machinery-hv.sthings.lab` | OIDC only since #888 -- use kubectl |
 | Flux web UI | `https://flux.machinery-hv.sthings.lab` | no local login -- kubectl and the flux CLI |
 | machinery-portal ([`machinery-portal.yaml`](./machinery-portal.yaml), #681) | `https://machinery-portal.machinery-hv.sthings.lab` | local emergency user, key `users` of `machinery-portal-auth.enc.yaml` (below, "machinery-portal") |
