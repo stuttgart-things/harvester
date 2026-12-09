@@ -8,7 +8,7 @@ dagger_version: 0.21.12    # datasource=github-tags depName=dagger/dagger
 kubectl_version: v1.37.3   # datasource=github-releases depName=kubernetes/kubernetes
 helm_version: 4.3.0        # datasource=github-tags depName=helm/helm
 k9s_version: 0.51.0        # datasource=github-tags depName=derailed/k9s
-flux_version: 2.9.6        # datasource=github-tags depName=fluxcd/flux2
+flux_version: 2.10.1        # datasource=github-tags depName=fluxcd/flux2
 sops_version: 3.13.3       # datasource=github-tags depName=getsops/sops
 age_version: 1.4.0         # datasource=github-tags depName=FiloSottile/age
 
