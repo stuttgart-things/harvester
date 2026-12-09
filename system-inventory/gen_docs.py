@@ -5,6 +5,10 @@ Backstage RAG-AI ("Ask AI") answers from chunks of about 1000 characters and
 only sees a handful of them per question. A list of VMs spread over one catalog
 entity per VM cannot be counted from that; this page puts the count and the
 names into its first paragraph, so a single chunk answers "how many VMs".
+The cluster section does the same for "which clusters do we manage": count,
+names, distribution, where each runs and what it is for, from the
+`cluster_role` / `runs_on` keys of the cluster hosts (a catalog entity per
+cluster left the model guessing for the ones it did not retrieve).
 
 Output:
   ../docs/inventory.md   - committed; `make check` fails when it is stale
@@ -71,6 +75,76 @@ def vm_section(hosts: list[dict]) -> list[str]:
         out.append("")
     return out
 
+DISTRIBUTION = {"k3s-cluster": "k3s", "rke2-cluster": "RKE2", "hypervisor": "RKE2"}
+
+
+def in_network(ip, cidr: str) -> bool:
+    try:
+        return ipaddress.ip_address(str(ip)) in ipaddress.ip_network(cidr)
+    except ValueError:
+        return False
+
+
+def cluster_section(hosts: list[dict], networks: list[dict]) -> list[str]:
+    clusters = [h for h in hosts if h.get("cluster_role")]
+    if not clusters:
+        return []
+    lab_cidr = next((n["cidr"] for n in networks if n.get("name") == "lab"), None)
+
+    def runs_on(h: dict) -> str:
+        if h.get("runs_on"):
+            return str(h["runs_on"])
+        if h.get("vm"):
+            return f"VM on {h['vm'].capitalize()}"
+        return "-"
+
+    lab = sorted(
+        (h for h in clusters if lab_cidr and in_network(h["ip"], lab_cidr)),
+        key=lambda h: str(h["cluster"]),
+    )
+    other = sorted((h for h in clusters if h not in lab), key=lambda h: str(h["cluster"]))
+
+    def short(h: dict) -> str:
+        return f"`{h['cluster']}` ({DISTRIBUTION.get(h.get('kind'), cell(h.get('kind')))})"
+
+    intro = (
+        f"We manage **{len(lab)} Kubernetes clusters in the Harvester lab**"
+        f" (network {lab_cidr}): {', '.join(short(h) for h in lab)}."
+    )
+    vms = [h for h in lab if h.get("vm")]
+    if vms:
+        intro += (
+            f" {len(vms)} of them run as VMs on Harvester"
+            f" ({', '.join('`' + str(h['cluster']) + '`' for h in vms)})"
+        )
+        rest = [h for h in lab if not h.get("vm")]
+        if rest:
+            intro += f"; {', '.join('`' + str(h['cluster']) + '`' for h in rest)} do not"
+        intro += "."
+    if other:
+        intro += (
+            f" Outside the lab network this repo also manages {len(other)} edge"
+            f" cluster{'s' if len(other) > 1 else ''}: {', '.join(short(h) for h in other)}."
+            " They are not in the Backstage catalog; LabUL/LabDA platform clusters"
+            " are not managed here."
+        )
+
+    out = [
+        "## Kubernetes clusters we manage",
+        "",
+        intro,
+        "",
+        "| Cluster | Distribution | Runs on | Address | Role |",
+        "|---|---|---|---|---|",
+    ]
+    for h in lab + other:
+        out.append(
+            f"| `{h['cluster']}` | {DISTRIBUTION.get(h.get('kind'), cell(h.get('kind')))}"
+            f" | {cell(runs_on(h))} | {h['ip']} | {cell(h['cluster_role'])} |"
+        )
+    out.append("")
+    return out
+
 
 def host_table(hosts: list[dict]) -> list[str]:
     out = [
@@ -124,6 +198,7 @@ def render(data: dict) -> str:
         " the topology diagram is on GitHub Pages under `/inventory/`.",
         "",
     ]
+    lines += cluster_section(hosts, data.get("networks", []) or [])
     lines += vm_section(hosts)
     lines += host_table(hosts)
     lines += systems(hosts)

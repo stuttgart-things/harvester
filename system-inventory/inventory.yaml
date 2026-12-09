@@ -122,6 +122,9 @@ hosts:
     ip: 192.168.10.110
     kind: hypervisor
     cluster: harvester
+    runs_on: bare metal, the Harvester node itself (Kubernetes API on the VIP 192.168.10.139)
+    cluster_role: >-
+      Single-node Harvester HCI; hosts the VMs of every other lab cluster.
     description: >-
       Harvester node (enp5s0, MAC 58:47:ca:7d:34:f0), statically addressed.
       Hosts the VMs of every cluster.
@@ -151,6 +154,9 @@ hosts:
     ip: 192.168.10.160
     kind: k3s-cluster
     cluster: platform
+    runs_on: its own machine in the lab network, node 192.168.10.134 (not a Harvester VM)
+    cluster_role: >-
+      Developer platform: Backstage, Argo CD, Rancher, OpenBao (PKI), ZITADEL (OIDC login), Harbor, MinIO, Clusterbook.
     description: >-
       Single-node k3s cluster `platform.sthings.lab` (Cilium LB VIP).
       Carries the developer-facing platform.
@@ -258,6 +264,9 @@ hosts:
     ip: 192.168.8.10
     kind: k3s-cluster
     cluster: sthings-edge
+    runs_on: LattePanda Mu behind the Opal travel router (192.168.8.x), outside the lab network
+    cluster_role: >-
+      Edge box for the table tennis stack on site (k3s, Cilium, Flux role tt); not reachable from the lab workstation.
     description: >-
       LattePanda Mu (N100, 8 GB, eMMC) on a LAN port of the Opal, static lease
       for enp1s0. Single-node k3s + Cilium + Flux (role `tt`) for the table
@@ -411,6 +420,8 @@ hosts:
     kind: rke2-cluster
     vm: harvester
     cluster: homerun2-dev
+    cluster_role: >-
+      homerun2 and table tennis stacks of the lab: sthings-portal, pitchers, schmetterpause, Zählwerk.
     description: >-
       VM node of the RKE2 cluster homerun2-dev (12 vCPU / 12Gi / 50Gi,
       static lease for MAC BA:B3:3E:EA:51:F3; a rebuilt VM needs it updated).
@@ -524,6 +535,8 @@ hosts:
     kind: rke2-cluster
     vm: harvester
     cluster: machinery-hv
+    cluster_role: >-
+      Self-service: Crossplane with the machinery profile orders whole clusters as ClusterStacks; Tekton; machinery-portal and claim-machinery-api.
     description: >-
       VM node of the RKE2 cluster machinery-hv (8 vCPU / 16Gi / 80Gi, static
       lease for MAC BE:64:F3:26:1A:60). Crossplane with the `machinery`
@@ -580,6 +593,8 @@ hosts:
     kind: k3s-cluster
     vm: harvester
     cluster: crossplane-mgmt
+    cluster_role: >-
+      Crossplane for the VM path: XVirtualMachine claims on Harvester and AnsibleRun.
     description: >-
       VM node of crossplane-mgmt (static lease for MAC BA:69:A8:A3:BA:28).
       Crossplane for the VM path (XVirtualMachine -> Harvester); the
@@ -671,6 +686,8 @@ hosts:
     kind: k3s-cluster
     vm: harvester
     cluster: app-dev-hv
+    cluster_role: >-
+      App cluster ordered as a ClusterStack on machinery-hv and built by Rancher; homerun2 and table tennis via Argo CD on platform.
     description: >-
       Cluster built by Rancher on a Harvester machine pool (rancher-k3s,
       4 CPU / 8 GiB / 64 GiB), ordered as a ClusterStack on machinery-hv.
@@ -725,6 +742,9 @@ hosts:
     ip: 10.100.136.89
     kind: k3s-cluster
     cluster: edge
+    runs_on: VM in LabDA vSphere, outside the Harvester lab
+    cluster_role: >-
+      Edge lab reference cluster (k3s, Cilium, Flux), folder clusters/edge.
     description: >-
       LabDA vSphere VM (8 vCPU / 15Gi / 128Gi, Ubuntu 26.04), single-node k3s
       + Cilium + Flux; the first edge lab cluster and the reference for the

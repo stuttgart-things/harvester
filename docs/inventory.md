@@ -4,6 +4,21 @@
 
 stuttgart-things Harvester Demo Lab: Systems, hostnames, services and IP allocation. Source: `system-inventory/inventory.yaml`; the interactive version with the topology diagram is on GitHub Pages under `/inventory/`.
 
+## Kubernetes clusters we manage
+
+We manage **6 Kubernetes clusters in the Harvester lab** (network 192.168.10.0/24): `app-dev-hv` (k3s), `crossplane-mgmt` (k3s), `harvester` (RKE2), `homerun2-dev` (RKE2), `machinery-hv` (RKE2), `platform` (k3s). 4 of them run as VMs on Harvester (`app-dev-hv`, `crossplane-mgmt`, `homerun2-dev`, `machinery-hv`); `harvester`, `platform` do not. Outside the lab network this repo also manages 2 edge clusters: `edge` (k3s), `sthings-edge` (k3s). They are not in the Backstage catalog; LabUL/LabDA platform clusters are not managed here.
+
+| Cluster | Distribution | Runs on | Address | Role |
+|---|---|---|---|---|
+| `app-dev-hv` | k3s | VM on Harvester | 192.168.10.176 | App cluster ordered as a ClusterStack on machinery-hv and built by Rancher; homerun2 and table tennis via Argo CD on platform. |
+| `crossplane-mgmt` | k3s | VM on Harvester | 192.168.10.108 | Crossplane for the VM path: XVirtualMachine claims on Harvester and AnsibleRun. |
+| `harvester` | RKE2 | bare metal, the Harvester node itself (Kubernetes API on the VIP 192.168.10.139) | 192.168.10.110 | Single-node Harvester HCI; hosts the VMs of every other lab cluster. |
+| `homerun2-dev` | RKE2 | VM on Harvester | 192.168.10.117 | homerun2 and table tennis stacks of the lab: sthings-portal, pitchers, schmetterpause, Zählwerk. |
+| `machinery-hv` | RKE2 | VM on Harvester | 192.168.10.105 | Self-service: Crossplane with the machinery profile orders whole clusters as ClusterStacks; Tekton; machinery-portal and claim-machinery-api. |
+| `platform` | k3s | its own machine in the lab network, node 192.168.10.134 (not a Harvester VM) | 192.168.10.160 | Developer platform: Backstage, Argo CD, Rancher, OpenBao (PKI), ZITADEL (OIDC login), Harbor, MinIO, Clusterbook. |
+| `edge` | k3s | VM in LabDA vSphere, outside the Harvester lab | 10.100.136.89 | Edge lab reference cluster (k3s, Cilium, Flux), folder clusters/edge. |
+| `sthings-edge` | k3s | LattePanda Mu behind the Opal travel router (192.168.8.x), outside the lab network | 192.168.8.10 | Edge box for the table tennis stack on site (k3s, Cilium, Flux role tt); not reachable from the lab workstation. |
+
 ## Virtual machines on Harvester
 
 There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110): `app-dev-hv`, `crossplane-mgmt`, `eli`, `homerun2-dev`, `machinery-hv`, `ollama-gpu`. Each one is a cluster node or a single host; Scaffolder templates, catalog locations and VM templates such as `harvester-vm` or `harvester-vm-template` are **not** VMs. Backstage lists each VM as a Resource `<name>-harvester-vm`; Rancher-provisioned cluster nodes carry a pool name in Harvester (e.g. `app-dev-hv-pool1-…`).
