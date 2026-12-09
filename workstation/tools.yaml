@@ -11,6 +11,8 @@ k9s_version: 0.60.0        # datasource=github-tags depName=derailed/k9s
 flux_version: 2.10.1        # datasource=github-tags depName=fluxcd/flux2
 sops_version: 3.13.3       # datasource=github-tags depName=getsops/sops
 age_version: 1.4.0         # datasource=github-tags depName=FiloSottile/age
+kubectx_version: 0.11.0    # datasource=github-tags depName=ahmetb/kubectx
+kubelogin_version: 1.36.5  # datasource=github-tags depName=int128/kubelogin
 
 bin:
   dagger:
@@ -93,3 +95,35 @@ bin:
     bin_dir: /usr/local/bin
     version_cmd: " --version"
     target_version: "{{ age_version }}"
+  kubectx:
+    bin_name: kubectx
+    bin_version: "{{ kubectx_version }}"
+    check_bin_version_before_installing: true
+    source_url: "https://github.com/ahmetb/kubectx/releases/download/v{{ kubectx_version }}/kubectx_v{{ kubectx_version }}_linux_x86_64.tar.gz"
+    bin_to_copy: kubectx
+    to_remove: kubectx
+    bin_dir: /usr/local/bin
+    version_cmd: " --version"
+    target_version: "{{ kubectx_version }}"
+  kubens:
+    bin_name: kubens
+    bin_version: "{{ kubectx_version }}"
+    check_bin_version_before_installing: true
+    source_url: "https://github.com/ahmetb/kubectx/releases/download/v{{ kubectx_version }}/kubens_v{{ kubectx_version }}_linux_x86_64.tar.gz"
+    bin_to_copy: kubens
+    to_remove: kubens
+    bin_dir: /usr/local/bin
+    version_cmd: " --version"
+    target_version: "{{ kubectx_version }}"
+  # kubelogin as the kubectl plugin `kubectl oidc-login` (docs/kubernetes-oidc):
+  # the zip holds `kubelogin`, copied under the plugin name.
+  kubelogin:
+    bin_name: kubectl-oidc_login
+    bin_version: "{{ kubelogin_version }}"
+    check_bin_version_before_installing: true
+    source_url: "https://github.com/int128/kubelogin/releases/download/v{{ kubelogin_version }}/kubelogin_linux_amd64.zip"
+    bin_to_copy: kubelogin
+    to_remove: kubelogin
+    bin_dir: /usr/local/bin/kubectl-oidc_login   # a file path: renames the download
+    version_cmd: " --version"
+    target_version: "{{ kubelogin_version }}"

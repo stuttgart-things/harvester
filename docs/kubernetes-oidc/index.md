@@ -182,6 +182,10 @@ holds `k8s-view`.
 kubectl finds the plugin as `kubectl-oidc_login` in `PATH`. Tested with
 v1.36.4.
 
+On a machine set up with [`workstation/tools.yaml`](../workstation.md)
+(the jump host, for example) it is already installed, together with
+`kubectx` and `kubens`. Otherwise install it by hand:
+
 The release binary (Linux, amd64), checked against the release's checksum
 file:
 

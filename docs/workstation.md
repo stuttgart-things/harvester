@@ -7,7 +7,7 @@ playbooks against `localhost`:
 | Playbook | What it installs | Needed for |
 |---|---|---|
 | `sthings.container.docker` | Docker CE + the compose plugin, your user in the `docker` group | the Dagger engine (it runs as a container) |
-| `sthings.container.tools` with [`workstation/tools.yaml`](https://github.com/stuttgart-things/harvester/blob/main/workstation/tools.yaml) | `dagger`, `kubectl`, `helm`, `k9s`, `flux`, `sops`, `age`, `age-keygen` into `/usr/local/bin` | every Dagger call ([k3s option 2](edge/k3s.md#deployment-option-2-dagger), [SOPS option 2](sops.md#option-2-dagger)); working with the clusters |
+| `sthings.container.tools` with [`workstation/tools.yaml`](https://github.com/stuttgart-things/harvester/blob/main/workstation/tools.yaml) | `dagger`, `kubectl`, `helm`, `k9s`, `flux`, `sops`, `age`, `age-keygen`, `kubectx`, `kubens`, `kubectl-oidc_login` (kubelogin) into `/usr/local/bin` | every Dagger call ([k3s option 2](edge/k3s.md#deployment-option-2-dagger), [SOPS option 2](sops.md#option-2-dagger)); working with the clusters |
 
 Tested on Ubuntu (amd64). Both are idempotent: rerun them to update after
 bumping a version in `workstation/tools.yaml`; a tool already at its target
