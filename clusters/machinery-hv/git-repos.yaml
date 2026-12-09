@@ -82,3 +82,25 @@ spec:
   ref:
     tag: v1.266.1 # datasource=github-tags depName=stuttgart-things/flux
   url: https://github.com/stuttgart-things/flux.git
+---
+# machinery's own source (harvester#927 phase 1b): the watch set with the
+# Harvester lab's XRs (RancherCluster, HarvesterVM, Cni, ClusterAccess,
+# VaultSecretSet, AppSecretProfile; stuttgart-things/flux#1169) is in
+# v1.277.0, while everything else here stays on the tag above. Only the
+# cicd-platform child Kustomization `machinery` (path ./cicd/machinery) reads
+# it -- patched in ./cicd-platform.yaml; machinery-httproute and the rest keep
+# flux-infra. v1.266.1 -> v1.277.0 changes in cicd/machinery only the watch
+# set, its RBAC (vault./secrets.stuttgart-things.com, read-only), the README
+# and the default version (set explicitly here anyway).
+#
+# DROP THIS (and the patch) once flux-infra/flux-apps reach >= v1.277.0.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-machinery
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  ref:
+    tag: v1.277.0 # datasource=github-tags depName=stuttgart-things/flux
+  url: https://github.com/stuttgart-things/flux.git

@@ -136,6 +136,16 @@ spec:
                 kind: HTTPRoute
                 metadata:
                   name: tekton-dashboard
+    # machinery from its own source (#927 phase 1b, ./git-repos.yaml
+    # flux-machinery @ v1.277.0): the watch set with the Harvester lab's XRs.
+    # Only this child; drop the patch once flux-infra is >= v1.277.0.
+    - target:
+        kind: Kustomization
+        name: machinery
+      patch: |
+        - op: replace
+          path: /spec/sourceRef/name
+          value: flux-machinery
   postBuild:
     substitute:
       APPS_SOURCE: flux-infra
