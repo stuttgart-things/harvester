@@ -1,0 +1,19 @@
+---
+apiVersion: resources.stuttgart-things.com/v1alpha1
+kind: ManagedNamespace
+metadata:
+  annotations:
+    stuttgart-things.com/template: xr-namespace-minimal
+    stuttgart-things.com/management-cluster: machinery-hv
+    stuttgart-things.com/source-path: clusters/machinery-hv/orders-xrs/bs-test-managednamespace.yaml
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    stuttgart-things.com/requested-by: user:default/sthings
+    stuttgart-things.com/owner: user:default/sthings
+    stuttgart-things.com/order-id: ord-8bff11be1c7a
+  labels:
+    stuttgart-things.com/order-id: ord-8bff11be1c7a
+  name: bs-test
+  namespace: default
+spec:
+  providerConfigRef: in-cluster
+  name: bs-test
