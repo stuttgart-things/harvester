@@ -61,6 +61,12 @@ locals {
       redirect_uris               = ["${url}/api/auth/oidc/handler/frame"]
       post_logout_redirect_uris   = ["${url}/"]
       grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
+      # JWT access tokens (#927 phase 6a): Backstage orders through
+      # machinery-order-service with the user's access token (scaffolder
+      # field/action machinery-order, sthings-backstage docs/machinery-order.md),
+      # and the service -- like claim-machinery-api -- verifies JWTs only.
+      # The sign-in ID token is unchanged.
+      access_token_type           = "OIDC_TOKEN_TYPE_JWT"
       access_token_role_assertion = true
     }
   }

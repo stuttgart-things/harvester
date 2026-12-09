@@ -213,6 +213,10 @@ spec:
                 # RAG-AI indexing during lab hours (backstage-prereqs.yaml)
                 - filename: app-config.rag.yaml
                   configMapRef: backstage-rag-config
+                # Ordering through machinery-order-service on machinery-hv
+                # (backstage-prereqs.yaml, #927 phase 6a)
+                - filename: app-config.orders.yaml
+                  configMapRef: backstage-orders-config
               # WAIT FOR THE RAG DATABASE. The rag-ai plugin connects once at
               # startup and is allowed to fail: after a lab boot Backstage came
               # up before rag-postgres (EHOSTUNREACH rag-postgres-rw:5432,
