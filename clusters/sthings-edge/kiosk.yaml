@@ -16,9 +16,9 @@
 # secrets/edge/kiosk-secrets.enc.yaml, README step 7). Never put the token in this public file.
 tabs:
   - url: https://portal.homerun2-dev.sthings.lab/kiosk?services=overview,core,notify,led,matrix,light,schedule&seconds=30&pause=60&reset=300
-    zoom: 100
+    zoom: 200   # the office monitor runs 3840x2160: 200 % reads like 1080p
   - url: https://flux.homerun2-dev.sthings.lab/
-    zoom: 130
+    zoom: 200
 rotate_seconds: 300         # portal kiosk 5 min, Flux 5 min
 rotate_pause_seconds: 60    # ... but not within 60 s after keyboard/mouse input
 reset_idle_seconds: 300     # 5 min after the last use: all tabs back to these URLs
