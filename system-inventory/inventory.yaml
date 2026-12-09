@@ -87,7 +87,7 @@ hosts:
 
   # Confirmed 2026-12-09 on the machine itself (hostnamectl, ip addr): the
   # jump server is the GEEKOM Air12 lite, hostname sthings-air12, on
-  # 192.168.10.146 (DHCP pool, no static lease recorded in this repo). The
+  # 192.168.10.146 (static DHCP lease, docs/install.md, MAC 00:E0:4C:68:1F:05). The
   # earlier .50 was a guess from docs/install.md and was never in use.
   - system: jump-server
     hostname: sthings-air12
