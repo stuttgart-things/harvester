@@ -230,3 +230,24 @@ data:
 # (sthings-harvester here, sthings-dev there) on its own interval. Whichever ran
 # last when the pod started decided the catalog (harvester#349). The harvester
 # locations are now a patch on that one object, in backstage.yaml.
+---
+# Built TechDocs (local builder + local publisher). They lived in the pod's
+# filesystem, so every restart or upgrade emptied them: the first visit of each
+# docs page after a restart got a 404 while it rebuilt, and the reader showed
+# "Building a newer version of this documentation failed. AbortError"
+# (2026-12-09, upgrade to v1.57.1). Mounted by backstage.yaml (extraVolumes).
+# ~54 MB for all docs in Dec 2026. Single node, local-path: the volume follows
+# the node, the rolling update starts the new pod on the same node.
+# Building outside Backstage (CI -> MinIO, builder external) is tracked
+# separately.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backstage-techdocs
+  namespace: backstage
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

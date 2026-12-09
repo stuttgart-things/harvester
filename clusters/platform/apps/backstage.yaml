@@ -171,11 +171,20 @@ spec:
                   configMap:
                     name: cluster-trust-bundle
                     optional: true
+                # Built TechDocs survive restarts (PVC backstage-techdocs in
+                # backstage-prereqs.yaml).
+                - name: techdocs
+                  persistentVolumeClaim:
+                    claimName: backstage-techdocs
               extraVolumeMounts:
                 - name: trust-bundle
                   mountPath: /etc/ssl/custom/trust-bundle.pem
                   subPath: trust-bundle.pem
                   readOnly: true
+                # The local publisher's default directory (publisher type
+                # local, builder local): mounted over it, nothing to configure.
+                - name: techdocs
+                  mountPath: /app/node_modules/@backstage/plugin-techdocs-backend/static/docs
               extraEnvVarsCM:
                 - backstage-ca-env
               # The whole Secret, for HARVESTER_TOKEN: the app lists its env
