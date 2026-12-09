@@ -85,16 +85,18 @@ hosts:
           Dynamic pool .100-.149 plus the static reservation for the
           Harvester node.
 
-  # TODO: confirm this IP - the jump server is not recorded in any repo doc.
-  # .50 sits below the DHCP pool and docs/install.md names it as a free
-  # static address.
+  # Confirmed 2026-12-09 on the machine itself (hostnamectl, ip addr): the
+  # jump server is the GEEKOM Air12 lite, hostname sthings-air12, on
+  # 192.168.10.146 (static DHCP lease, docs/install.md, MAC 00:E0:4C:68:1F:05). The
+  # earlier .50 was a guess from docs/install.md and was never in use.
   - system: jump-server
-    hostname: geekom
-    ip: 192.168.10.50
+    hostname: sthings-air12
+    ip: 192.168.10.146
     kind: host
     description: >-
-      Mini PC. Entry point into the lab network and launch point for
-      Ansible and Dagger runs.
+      Mini PC (GEEKOM Air12 lite, Ubuntu 25.10), the workstation. Entry
+      point into the lab network and launch point for Ansible and Dagger
+      runs; also runs libvirt (virbr0) and Docker.
 
   - system: matrix
     hostname: matrix
