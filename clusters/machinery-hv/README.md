@@ -105,7 +105,7 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
   fleet-state.yaml                  -> ./fleet-state   prune: true
   xrs.yaml                          -> ./xrs           prune: FALSE
   claim-machinery-api.yaml          claim-machinery-api v0.33.0 (claims.machinery-hv.sthings.lab),
-                                    BASE_PATH /claims behind the machinery-portal
+                                    BASE_PATH /claims behind the machinery-portal, own host API only
                                     + -> ./claim-machinery-order (order auth, trust bundle)
   machinery-portal*.yaml            sthings-portal in front of claim-machinery-api (#681):
                                     namespace, auth Secret (SOPS), ZITADEL CA, portal + route
@@ -114,7 +114,8 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
   fleet-state/                      provider configs, EnvironmentConfigs, secrets
   xrs/                              the ClusterStacks this cluster owns
   pki/                              openbao-pki-ca, in cert-manager's namespace
-  claim-machinery-order/            ZITADEL order auth + sthings.lab CA for claim-machinery-api
+  claim-machinery-order/            ZITADEL order auth, forwarded user, sthings.lab CA and the
+                                    CiliumNetworkPolicy for claim-machinery-api
 vms/machinery-hv.*                  the VM shape and the RKE2 vars
 ```
 
@@ -172,8 +173,22 @@ machinery-portal.
   **sthings-backstage** project (`../platform/zitadel-config`,
   `claim_machinery_portals`). Only users with a Backstage role get in
   (`backstage-platform` / `backstage-developer`, `users.auto.tfvars`). Their
-  roles are forwarded to claim-machinery-api as `X-Forwarded-Groups`; the API
-  does not trust them yet (`AUTH_TRUST_FORWARDED_USER` off, step 2 of #681).
+  roles are forwarded to claim-machinery-api as `X-Forwarded-User` /
+  `X-Forwarded-Groups`, and the UI's **Order** accepts them
+  (`AUTH_TRUST_FORWARDED_USER`, step 2 of #681). That is safe only because
+  nothing else reaches `/ui` with these headers:
+  - the portal strips whatever the client sent under these names;
+  - the own host `claims.machinery-hv.sthings.lab` serves the API only
+    (`/api`, `/health`, `/version`, `/openapi*`; flux `route-api` component in
+    [`claim-machinery-api.yaml`](./claim-machinery-api.yaml)) -- the UI is
+    only in the portal;
+  - [`claim-machinery-order/networkpolicy.yaml`](./claim-machinery-order/networkpolicy.yaml)
+    lets in only the gateway, the kubelet and the portal pod. A new in-cluster
+    caller (Prometheus, the order service) needs an entry there, or its
+    traffic is dropped.
+
+  `POST /api/v1/claim-templates/{name}/order` never reads the headers: API
+  orders always need a ZITADEL bearer token.
 - **Emergency access:** the local user `emergency` from the key `users` of
   `machinery-portal-auth.enc.yaml` (#574). Test it after every change of the
   Secret.

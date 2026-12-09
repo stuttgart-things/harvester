@@ -19,9 +19,15 @@ data:
   AUTH_OIDC_AUDIENCE: "399985216216629471"
   # ./trust-bundle.yaml, mounted by the flux base.
   AUTH_OIDC_CA_FILE: /etc/ssl/custom/trust-bundle.pem
+  # The UI's Order accepts the user the machinery-portal forwards
+  # (X-Forwarded-User, roles from X-Forwarded-Groups; #681 step 2). Safe only
+  # because no other path reaches /ui with these headers: the portal strips
+  # what the client sent, the own host claims.machinery-hv serves the API only
+  # (route-api in ../claim-machinery-api.yaml), and ./networkpolicy.yaml lets
+  # in only the gateway, the kubelet and the portal pod. POST .../order never
+  # reads the headers -- it always needs a bearer token.
+  AUTH_TRUST_FORWARDED_USER: "true"
   # NOT set yet, unlike LabUL:
-  #   AUTH_TRUST_FORWARDED_USER -- no machinery-portal on this cluster yet
-  #     (#681); nothing should be able to send X-Forwarded-User past it.
   #   AUTH_ADMIN_ROLES -- machinery-order-service ordering for other owners
   #     (#681).
   #   AUTH_ORDER_ROLES -- LabUL does not set it either: any valid token orders.
