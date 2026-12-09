@@ -3,7 +3,10 @@
 # (stuttgart-things/ansible#1414) and, since 26.1129.1577,
 # sthings.container.llama_server_gpu (stuttgart-things/ansible#1498, step 7);
 # 26.1202.1598 ships its CUDA runtime and the template-kwargs fix (ansible#1519).
+# 26.1209.1604 keeps the NVIDIA driver out of unattended-upgrades
+# (nvidia_block_unattended, ansible#1528): an automatic driver update under the
+# loaded module sent Ollama/llama-server silently to the CPU on 2026-12-09.
 # Releases: https://github.com/stuttgart-things/ansible/releases?q=sthings-container
 collections:
-  - name: https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.1202.1598/sthings-container-26.1202.1598.tar.gz
+  - name: https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.1209.1604/sthings-container-26.1209.1604.tar.gz
     type: url
