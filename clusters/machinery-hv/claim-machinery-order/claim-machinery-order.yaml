@@ -27,8 +27,21 @@ data:
   # in only the gateway, the kubelet and the portal pod. POST .../order never
   # reads the headers -- it always needs a bearer token.
   AUTH_TRUST_FORWARDED_USER: "true"
-  # NOT set yet, unlike LabUL:
-  #   AUTH_ADMIN_ROLES -- machinery-order-service ordering for other owners
-  #     (#681).
-  #   AUTH_ORDER_ROLES -- LabUL does not set it either: any valid token orders.
+  # machinery-order-service (#927 phase 4). Its machine user
+  # machinery-order-service (ZITADEL user id = token `sub`; zitadel-config
+  # claim_machinery_machine_users) may add the parameters it sets on every
+  # order (order_id, management_cluster, source_path, environment_config) to
+  # templates that do not declare them -- for Orders created with kubectl,
+  # which it renders with its own token. Quoted: digits only.
+  AUTH_SERVICE_CALLERS: "399985216300515551"
+  # Admins get the full template and may send any parameter -- also the
+  # order-service ones above, which machinery-order-service adds when it
+  # renders a portal/API order with the ORDERER's token. Same role as
+  # machinery-order-service's AUTH_ADMIN_ROLES (sthings, indy, tommy:
+  # backstage_roles in zitadel-config users.auto.tfvars). A non-admin
+  # (backstage-developer) order through the service is refused 400 until the
+  # harvester templates declare those parameters (#927).
+  AUTH_ADMIN_ROLES: backstage-platform
+  # NOT set, as LabUL:
+  #   AUTH_ORDER_ROLES -- any valid token orders.
   #   GITHUB_DISPATCH_* -- order as PR needs the GitHub App (#681).

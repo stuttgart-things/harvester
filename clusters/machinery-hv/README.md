@@ -62,6 +62,7 @@ Until then (#878; admin kubeconfig `~/.kube/machinery-hv`):
 | App | URL | Way in without ZITADEL |
 |---|---|---|
 | Tekton Dashboard (oauth2-proxy, [`oauth2-proxy.yaml`](./oauth2-proxy.yaml)) | `https://tekton.machinery-hv.sthings.lab` | `kubectl -n tekton-pipelines port-forward svc/tekton-dashboard 9097` → `http://localhost:9097` |
+| machinery-order-service (in the machinery-portal since #927) | `https://machinery-portal.machinery-hv.sthings.lab/orders/` | the portal's emergency user, or `kubectl -n machinery-order-service port-forward svc/machinery-order-service 8080` → `http://localhost:8080/orders/` |
 | machinery (in the machinery-portal since #927) | `https://machinery-portal.machinery-hv.sthings.lab/machinery/` | the portal's emergency user, or `kubectl -n machinery port-forward svc/machinery 8080` → `http://localhost:8080/machinery/` |
 | Headlamp | `https://headlamp.machinery-hv.sthings.lab` | OIDC only since #888 -- use kubectl |
 | Flux web UI | `https://flux.machinery-hv.sthings.lab` | no local login -- kubectl and the flux CLI |
@@ -168,7 +169,8 @@ name swapped; read its warnings there, they all apply.
 
 [sthings-portal](https://github.com/stuttgart-things/flux/tree/main/apps/sthings-portal)
 at `https://machinery-portal.machinery-hv.sthings.lab`, in front of
-claim-machinery-api: the UI is at `/claims/ui/`. Configured in
+claim-machinery-api (`/claims/ui/`), machinery (`/machinery/`) and
+machinery-order-service (`/orders/`, #927). Configured in
 [`machinery-portal.yaml`](./machinery-portal.yaml), a written-out copy of the
 flux component like homerun2-dev's portal; the settings follow LabDA's
 machinery-portal.
@@ -258,6 +260,13 @@ the flux component) and
     `machinery-auth-sops-secrets.enc.yaml`), named by the ManagementCluster.
 - **No Reloader:** after a change of the ConfigMap or a Secret,
   `kubectl -n machinery-order-service rollout restart deploy/machinery-order-service`.
+- **In the portal** under `/orders/` (#927 phase 4): the portal forwards the
+  user; the service renders an order with the orderer's token.
+- **claim-machinery-api** (`claim-machinery-order/claim-machinery-order.yaml`):
+  `AUTH_SERVICE_CALLERS` = the machine user's id (for Orders created with
+  kubectl) and `AUTH_ADMIN_ROLES: backstage-platform`. A non-admin order through
+  the service is refused (400: `order_id` / `management_cluster` are not
+  parameters of the harvester templates) until the templates declare them.
 - **Target cluster:** the ManagementCluster `machinery-hv`
   ([`machinery-order-service-config/managementcluster-machinery-hv.yaml`](./machinery-order-service-config/managementcluster-machinery-hv.yaml),
   `kubectl get mc`): `allowedKinds` ManagedNamespace, AnsibleRun, ClusterStack;
