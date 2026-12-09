@@ -38,9 +38,18 @@ data:
   # announcements, home page, offerings, Backstage 1.57.1 (v1.35.1), live VM
   # card and list-live-vms (v1.36/v1.39), and an MCP server for AI clients
   # (v1.38.0) -- read-only only through backstage-actions-config below.
+  # v1.40.0-v1.57.1: own offerings file per instance, unlock roles order-<what>
+  # instead of beta tracks (v1.41/v1.42; this lab has neither, only
+  # backstage-platform/-developer), machinery orders through
+  # machinery-order-service (off here: no machineryOrder.baseUrl), New Frontend
+  # System hybrid mode (v1.44.0), RAG-AI indexing in batches with catalog
+  # inventory documents (v1.48-v1.51; the first run after the bump re-embeds
+  # everything once), pinned questions in Ask AI (v1.51.0, set in
+  # backstage-rag-config below), indexing runs read-only (v1.57.0). harvester
+  # bump from v1.39.1.
   #
   # This ConfigMap WINS over BACKSTAGE_IMAGE_TAG in backstage.yaml: bump both.
-  imageTag: "v1.39.1" # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
+  imageTag: "v1.57.1" # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
 ---
 # Actions and MCP server (image >= v1.38.0, sthings-backstage#277, its
 # docs/mcp.md). Mounted as app-config.actions.yaml through extraAppConfig in
@@ -51,9 +60,9 @@ data:
 # loaded. Without this file the MCP server at /api/mcp-actions/v1 would offer
 # every registered action, also writing ones, to any holder of a static token
 # (backend.auth.externalAccess has one). Same content as the image's
-# app-config.yaml at v1.39.1: only read-only actions of catalog, search,
-# techdocs and vm-info; no kubernetes (its proxy writes to clusters), no
-# scaffolder, no announcements. Keep it in step with the image on a bump.
+# app-config.yaml at v1.57.1 (unchanged since v1.39.1): only read-only
+# actions of catalog, search, techdocs and vm-info; no kubernetes (its proxy
+# writes to clusters), no scaffolder, no announcements. Keep it in step with the image on a bump.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -118,6 +127,37 @@ data:
     ragAi:
       indexing:
         schedule: "0 8,11,14 * * *"
+      # Pinned questions (image >= v1.51.0, sthings-backstage#314): chips in
+      # the Ask AI dialog. A click asks the question live (Bonsai on
+      # ollama-gpu, nothing cached); the link is shown above the answer.
+      # Links must be app-relative or http(s). VMs come from the sthingsVms
+      # provider (type vm, backstage-vms-config), clusters/claims/images from
+      # this repo's catalog-info files.
+      pinnedQuestions:
+        - question: Wie viele VMs laufen auf Harvester und welche sind es?
+          link:
+            title: Alle VMs im Katalog
+            url: /catalog?filters[kind]=resource&filters[type]=vm
+        - question: Welche Kubernetes-Cluster gibt es?
+          link:
+            title: Alle Cluster im Katalog
+            url: /catalog?filters[kind]=resource&filters[type]=kubernetes-cluster
+        - question: Welche Crossplane-Claims gibt es und wem gehören sie?
+          link:
+            title: Alle Claims im Katalog
+            url: /catalog?filters[kind]=resource&filters[type]=crossplane-claim
+        - question: Welche VM-Templates (Golden Images) gibt es?
+          link:
+            title: Golden Images im Katalog
+            url: /catalog?filters[kind]=resource&filters[type]=packer-image-golden
+        - question: Wie bestelle ich eine VM auf Harvester?
+          link:
+            title: Harvester VM bestellen
+            url: /create/templates/default/harvester-vm
+        - question: Wo finde ich die Doku zum Lab und wie fange ich an?
+          link:
+            title: Dokumentation
+            url: /docs
 ---
 # DevTools -> Scheduled Tasks (/devtools, platform only): lists and triggers
 # the scheduled tasks of these plugins. Without this list the tab only says
