@@ -45,6 +45,12 @@ spec:
     kind: GitRepository
     name: flux-apps
   path: ./apps/claim-machinery-api
+  # Own host claims.machinery-hv.sthings.lab: /api, /health, /version,
+  # /openapi, /openapi.yaml only (#681 step 2). UI and /docs only through the
+  # machinery-portal, which is what makes AUTH_TRUST_FORWARDED_USER safe
+  # (./claim-machinery-order). Backstage and the claims CLI use /api.
+  components:
+    - ./components/route-api
   postBuild:
     substitute:
       # v0.29.0: showWhen/enumWhen checked before KCL, 400 with field errors.

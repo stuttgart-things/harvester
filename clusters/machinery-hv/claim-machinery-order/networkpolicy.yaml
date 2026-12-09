@@ -1,0 +1,44 @@
+---
+# Who may talk to claim-machinery-api at all (#681 step 2), as
+# ../../homerun2-dev/homerun2-schedule-pitcher-networkpolicy.yaml (#569).
+# The UI trusts X-Forwarded-User / X-Forwarded-Groups from the
+# machinery-portal (AUTH_TRUST_FORWARDED_USER, ./claim-machinery-order.yaml).
+# The Gateway paths are covered -- the portal strips client-sent values, the
+# own host serves the API only (route-api) -- but any pod could send the
+# headers straight to the Service. So the pod only takes traffic from the
+# callers it has, as Hubble saw them here (2026-12-09):
+#  * ingress: the Cilium Gateway (Envoy) -- Backstage, the claims CLI and
+#    browsers via claims.machinery-hv.sthings.lab;
+#  * host: the kubelet's probes (and the kube-apiserver proxy);
+#  * the machinery-portal: the proxied UI under /claims.
+# No ServiceMonitor scrapes it. When one comes, add Prometheus here or its
+# scrapes are dropped. Egress is not touched (no egress section).
+#
+# The portal is matched by namespace, name label AND ServiceAccount: a label
+# alone is set by whoever writes a pod spec in that namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: claim-machinery-api-ingress
+  namespace: claim-machinery
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: claim-machinery-api
+  ingress:
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: machinery-portal
+            app.kubernetes.io/name: sthings-portal
+            io.cilium.k8s.policy.serviceaccount: sthings-portal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
