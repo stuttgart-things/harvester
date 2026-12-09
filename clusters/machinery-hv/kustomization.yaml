@@ -71,6 +71,9 @@ resources:
   - machinery-order-service-machinery-grpc.enc.yaml
   - machinery-order-service-networkpolicy.yaml
   - machinery-order-service.yaml
+  # its ManagementCluster (CRD from the service) and the orders it writes (#927 phase 3)
+  - machinery-order-service-config.yaml
+  - orders.yaml
   # machinery's gRPC bearer token (MACHINERY_AUTH_TOKEN), the substituteFrom
   # Secret of the flux cicd component machinery-auth-sops -- see the
   # machinery note in cicd-platform.yaml

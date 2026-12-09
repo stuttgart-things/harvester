@@ -1,0 +1,25 @@
+---
+# machinery-order-service's own objects (#927 phase 3): the ManagementCluster
+# machinery-hv. A separate Kustomization because its CRD comes with the
+# service (./machinery-order-service.yaml): on a fresh bootstrap flux-system
+# could not apply it in the same go.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-order-service-config
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+spec:
+  dependsOn:
+    - name: machinery-order-service
+  interval: 1h
+  retryInterval: 2m
+  timeout: 2m
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/machinery-hv/machinery-order-service-config

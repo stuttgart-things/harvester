@@ -91,9 +91,11 @@ spec:
 # it -- patched in ./cicd-platform.yaml; machinery-httproute and the rest keep
 # flux-infra. v1.266.1 -> v1.277.0 changes in cicd/machinery only the watch
 # set, its RBAC (vault./secrets.stuttgart-things.com, read-only), the README
-# and the default version (set explicitly here anyway).
+# and the default version (set explicitly here anyway). v1.278.0 (#927
+# phase 3): + ManagedNamespace (flux#1170), for machinery-order-service's
+# namespace orders.
 #
-# DROP THIS (and the patch) once flux-infra/flux-apps reach >= v1.277.0.
+# DROP THIS (and the patch) once flux-infra/flux-apps reach >= v1.278.0.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -102,5 +104,5 @@ metadata:
 spec:
   interval: 10m0s
   ref:
-    tag: v1.277.0 # datasource=github-tags depName=stuttgart-things/flux
+    tag: v1.278.0 # datasource=github-tags depName=stuttgart-things/flux
   url: https://github.com/stuttgart-things/flux.git
