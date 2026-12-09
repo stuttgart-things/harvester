@@ -12,7 +12,9 @@
 # REQUIRES in namespace homerun2 (owned by ./homerun2.yaml):
 #   * Secret sthings-portal-auth (./sthings-portal-auth.enc.yaml): users
 #     (htpasswd -nB, emergency access), session-key, oidc-client-secret
-#     (Terraform output of ../platform/zitadel-config);
+#     (Terraform output of ../platform/zitadel-config), kiosk-token (read-only
+#     session for the sthings-edge kiosk; the same value as
+#     secrets/edge/kiosk-secrets.enc.yaml, which the kiosk play puts on the box);
 #   * ConfigMap sthings-portal-oidc-ca (./sthings-portal-oidc-ca.yaml): the
 #     sthings.lab root CA that signs zitadel.platform.sthings.lab. No
 #     trust-manager on this cluster, so not the cluster-trust-bundle.

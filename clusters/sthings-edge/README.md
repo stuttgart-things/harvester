@@ -42,6 +42,7 @@ This README is the run book for this box, in build order. The general edge docs
 | `play/` | the players' route of schmetterpause on `edge-play-gateway` |
 | `edge-root-ca.crt` | the public edge root (copy) -- what clients trust |
 | `kiosk.yaml` | what the kiosk shows (tabs, zoom, rotation, reset) -- fetched by the box from GitHub |
+| `../../secrets/edge/kiosk-secrets.enc.yaml` | `kiosk_portal_token` (SOPS) -- the portal's `AUTH_KIOSK_TOKEN`, put on the box by the kiosk play |
 | `sthings-lab-ca.crt` | public CA `C=DE, O=sva, CN=sthings.lab` (until 2036-08-30) of `*.homerun2-dev.sthings.lab` -- for the kiosk Firefox (`kiosk_ca_certs`) |
 | `.sourceignore` | keeps Flux away from the Ansible files and the render input |
 
@@ -267,20 +268,34 @@ switches between it and Flux (#528). An invalid file is ignored (the last valid 
 The play is needed only for the box itself and for the private CA of the pages: `*.homerun2-dev.sthings.lab`
 comes from `CN=sthings.lab` ([`sthings-lab-ca.crt`](./sthings-lab-ca.crt)), and Firefox on Linux ignores the
 system store. `kiosk_ca_certs`, `kiosk_rotate_pause_seconds`, `kiosk_reset_idle_seconds`/`kiosk_tab_zoom` and
-`kiosk_config_url` are stuttgart-things/ansible#1371–#1374 (released, `sthings-baseos-26.1023.1505` in `k3s/requirements.yaml`):
+`kiosk_config_url` are stuttgart-things/ansible#1371–#1374, `kiosk_portal_url`/`kiosk_portal_token` ansible#1422
+(released, `sthings-baseos-26.1204.1601` in `k3s/requirements.yaml`).
+
+**Portal login.** `portal.homerun2-dev.sthings.lab` is sthings-portal behind ZITADEL; `/kiosk` without a session
+is `401 login required`. The play writes the portal's kiosk token (`kiosk-token` in
+`../homerun2-dev/sthings-portal-auth.enc.yaml`, the same value in `../../secrets/edge/kiosk-secrets.enc.yaml`)
+to `/etc/kiosk/portal-token` (0640, group `kiosk`), and `kiosk-session` appends `kiosk_token=…` to every tab
+under `kiosk_portal_url` at start; the portal gives the display a read-only session and drops the token
+from the URL. New token: change both files, merge, run the play again (a new token ends all kiosk sessions).
+
 
 ```bash
+sops -d ../../secrets/edge/kiosk-secrets.enc.yaml > /tmp/kiosk-secrets.yaml
 ansible-playbook -i inventory sthings.baseos.kiosk -e target_host=edge \
   -e kiosk_config_url=https://raw.githubusercontent.com/stuttgart-things/harvester/main/clusters/sthings-edge/kiosk.yaml \
   -e kiosk_url=https://www.google.de \
-  -e kiosk_ca_certs=$PWD/sthings-lab-ca.crt
+  -e kiosk_ca_certs=$PWD/sthings-lab-ca.crt \
+  -e kiosk_portal_url=https://portal.homerun2-dev.sthings.lab/ \
+  -e @/tmp/kiosk-secrets.yaml
+rm /tmp/kiosk-secrets.yaml
 ```
 
 `kiosk_url` is only the fallback for a first start without network. The play can run in either network
 (in SthingsNet the box has another address: `-i inventory-sthingsnet`).
 The homerun2-dev names resolve only in SthingsNet.
 
-**The same run via Dagger** (`stuttgart-things/dagger/ansible`, no local Ansible; tested 2026-10-23 in
+**The same run via Dagger** (without the portal token: `--parameters` would put it on the command line and in
+the Dagger trace -- for the token use the `ansible-playbook` run above) (`stuttgart-things/dagger/ansible`, no local Ansible; tested 2026-10-23 in
 SthingsNet, `changed=1` = the leftover Firefox snap removed). The module logs in with user + password,
 read from an env file in your home -- once, in a normal terminal (not a `!` prompt in Claude Code), never
 in the repo:

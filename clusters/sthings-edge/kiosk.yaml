@@ -11,6 +11,9 @@
 # inside a service UI -- and reloaded after `reset` s idle (homerun2-portal README, Kiosk).
 # So the browser only switches between the portal kiosk and Flux, which is another origin
 # the portal cannot frame.
+# The portal is sthings-portal behind a ZITADEL login (clusters/homerun2-dev/sthings-portal.yaml):
+# the box adds kiosk_token=<AUTH_KIOSK_TOKEN> to the portal tab itself (kiosk_portal_url/-token,
+# secrets/edge/kiosk-secrets.enc.yaml, README step 7). Never put the token in this public file.
 tabs:
   - url: https://portal.homerun2-dev.sthings.lab/kiosk?services=overview,core,notify,led,matrix,light,schedule&seconds=30&pause=60&reset=300
     zoom: 100
