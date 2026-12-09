@@ -27,7 +27,7 @@ spec:
       BACKSTAGE_IMAGE_REPOSITORY: stuttgart-things/sthings-backstage
       # Only a fallback: imageTag in backstage-helm-overrides
       # (backstage-prereqs.yaml) wins. Keep both on the same tag.
-      BACKSTAGE_IMAGE_TAG: v1.39.1 # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
+      BACKSTAGE_IMAGE_TAG: v1.57.1 # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
       BACKSTAGE_STORAGE_CLASS: local-path
       BACKSTAGE_REPLICAS: "1"
       BACKSTAGE_APP_TITLE: Stuttgart Things Backstage
