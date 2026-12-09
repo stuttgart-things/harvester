@@ -21,20 +21,19 @@ We manage **6 Kubernetes clusters in the Harvester lab** (network 192.168.10.0/2
 
 ## Virtual machines on Harvester
 
-There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110): `app-dev-hv`, `crossplane-mgmt`, `eli`, `homerun2-dev`, `machinery-hv`, `ollama-gpu`. Each one is a cluster node or a single host; Scaffolder templates, catalog locations and VM templates such as `harvester-vm` or `harvester-vm-template` are **not** VMs. Backstage lists each VM as a Resource `<name>-harvester-vm`; Rancher-provisioned cluster nodes carry a pool name in Harvester (e.g. `app-dev-hv-pool1-…`).
+There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110): `app-dev-hv`, `crossplane-mgmt`, `homerun2-dev`, `machinery-hv`, `ollama-gpu`. Each one is a cluster node or a single host; Scaffolder templates, catalog locations and VM templates such as `harvester-vm` or `harvester-vm-template` are **not** VMs. Backstage lists each VM as a Resource `<name>-harvester-vm`; Rancher-provisioned cluster nodes carry a pool name in Harvester (e.g. `app-dev-hv-pool1-…`).
 
 | VM | IP | Kind | Cluster |
 |---|---|---|---|
 | `app-dev-hv` | 192.168.10.176 | k3s-cluster | app-dev-hv |
 | `crossplane-mgmt` | 192.168.10.108 | k3s-cluster | crossplane-mgmt |
-| `eli` | 192.168.10.135 | host | - |
 | `homerun2-dev` | 192.168.10.117 | rke2-cluster | homerun2-dev |
 | `machinery-hv` | 192.168.10.105 | rke2-cluster | machinery-hv |
 | `ollama-gpu` | 192.168.10.147 | host | - |
 
 ## All hosts
 
-32 addresses in the inventory, sorted by IP.
+31 addresses in the inventory, sorted by IP.
 
 | Hostname | IP | Kind | System | Cluster | Harvester VM |
 |---|---|---|---|---|---|
@@ -59,7 +58,6 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 | `homerun2-dev` | 192.168.10.117 | rke2-cluster | homerun2-dev | homerun2-dev | yes |
 | `matrix` | 192.168.10.120 | host | matrix | - | - |
 | `wled-matrix` | 192.168.10.123 | host | wled-matrix | - | - |
-| `eli` | 192.168.10.135 | host | eli | - | yes |
 | `sthings-tv-strip` | 192.168.10.137 | host | sthings-tv-strip | - | - |
 | `harvester-vip` | 192.168.10.139 | host | harvester | harvester | - |
 | `ollama-gpu` | 192.168.10.147 | host | ollama-gpu | - | yes |
@@ -109,10 +107,6 @@ There are **6 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
     - config-viewer (`config-viewer.edge-tt-test1.4sthings.tiab.ssc.sva.de`): homerun2 config viewer.
 - **`edge-tt-test1-play`** 10.100.136.226: Cilium L2 VIP of the players' Gateway. The public Hetzner record *.sthings-edge.com points here; on the sthings-edge box the Opal answers the same names with 192.168.8.21 instead.
     - schmetterpause (players, public) (`10.100.136.226`): Players' side via the public sthings-edge.com record, Let's Encrypt (DNS-01 at Hetzner). FQDN listed under edge-play-gateway.
-
-### eli
-
-- **`eli`** 192.168.10.135 (VM on Harvester): Harvester VM (4 vCPU / 4Gi / 64Gi, sthings-u26, size medium) ordered through the Backstage claim template xr-virtualmachine-harvester (harvester#749), with Ansible base setup. Address from the DHCP pool (MAC 0a:13:28:1b:7a:3b, no static lease); DNS eli.sthings.lab. Not a cluster node.
 
 ### harvester
 
