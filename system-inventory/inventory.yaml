@@ -657,24 +657,6 @@ hosts:
           model bge-m3, for the Backstage RAG-AI index.
 
   # ---------------------------------------------------------------------------
-  # eli: a VM ordered through the Backstage claim template
-  # xr-virtualmachine-harvester (harvester#749, 2026-11-18). XR
-  # clusters/crossplane-mgmt/xrs/virtual-machine/eli, namespace vms on
-  # Harvester. Address read from the VMI and DNS on 2026-12-02.
-  # ---------------------------------------------------------------------------
-  - system: eli
-    hostname: eli
-    ip: 192.168.10.135
-    kind: host
-    vm: harvester
-    description: >-
-      Harvester VM (4 vCPU / 4Gi / 64Gi, sthings-u26, size medium) ordered
-      through the Backstage claim template xr-virtualmachine-harvester
-      (harvester#749), with Ansible base setup. Address from the DHCP pool
-      (MAC 0a:13:28:1b:7a:3b, no static lease); DNS eli.sthings.lab. Not a
-      cluster node.
-
-  # ---------------------------------------------------------------------------
   # app-dev-hv: the first ClusterStack ordered on machinery-hv
   # (clusters/machinery-hv/xrs/app-dev-hv.yaml). Address from
   # docs/demo/bare-metal-self-service.md. Gateway address from the Clusterbook
