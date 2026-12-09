@@ -1,0 +1,25 @@
+apiVersion: v1
+data:
+    oidc-client-secret: ENC[AES256_GCM,data:VUuit8JLOJNPRg4H6jLNMPnwUDoAibox2Yzl1fHpejjdro/oHwNLAhXgyVfwnBN0W/SQFoMR0rM9j0zWcRLAAFxE0/uI/0/ImpKMbjzxqGCQOS9o0B0SZw==,iv:Wjfo+tm/uMvP/tonSfateGLUo5pj8OstYTD10V1Tff0=,tag:13jqPGozVvH/AKgF2+suVw==,type:str]
+    session-key: ENC[AES256_GCM,data:T0YFPyBdF+PlBh/lCdrzRs5YsrptuFjNpIBsDAmisSXzvINrXVhqNOaXmi+76oxxpBtXi23nHIxjp0c3/SaHotc9x4xqAYcX25ptFpmBZ61LVC7dzT4sgw==,iv:RLNJSN6UI4Kf4llISq6K0gcP2zaHhiyHqCKtSw2JVXs=,tag:v2XCk0KBNHv4lRR+Por+qw==,type:str]
+    users: ENC[AES256_GCM,data:Q2QRFcRcO1KgR3Y765TU1tQ4SnXfW9LinmF/AwpAiXhXw0drmaEC7acF5xbaxQusPytagSEpwNE+PKdCSZ0oHvMO1XbuZeuOI+9Gv0XbaPaoP86UBSM7FY5QN4gtgbED,iv:SbfoiB5jzaBK5LKzkbTTIdqv4bwzQopF471sH+4IXAk=,tag:KcXF9ams7BDRHGVt+dFNSA==,type:str]
+kind: Secret
+metadata:
+    creationTimestamp: null
+    name: machinery-portal-auth
+    namespace: machinery-portal
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBPYXpNZlpJSXdHbFBqRHZE
+            bVJ4MG1DSTZhSkZUS0NpOFhDVjR1cnNnUVR3ClcrVDhuY3ZnbUEwK2N1NGtoR09j
+            WlJnT0pjRjdwdlkxR1lvMDJZMmtaUG8KLS0tIFhLWTZuM09wQW5DTzRrZkFacmF4
+            Vm1LaWczdzRleFV2aEZZSlRvM0I2R28KKNJFx7sulq7AzGKwk569A3prXV105rPL
+            4IPOEszCgcLtKVm5azjzD1Zz369Zvm0fWH3Odo8t/567ImQ56qdblg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-09T09:05:50Z"
+    mac: ENC[AES256_GCM,data:mLQXdBtwY5t9ZmfpD0Fy3J9CE3+3bSaCYfuleS2YGHYPRB7xC6lHNNTmNncSUryJJtbmdOiVV9urvd94cOXHkiNO7tIakijcrFx54DBCNZAG+YfsKke+/CtDLkDR+6hU9E6hVGaIxYeEtkSq1FQKPh7Nnnfldxi4KgRvsC1ijf8=,iv:Qukn6UzUhVCVTccyL+nbcjHJsZ4OOkD3KpEeqJ9kNos=,tag:E1rv8SyJ1bE4Vf4/4yJipA==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0

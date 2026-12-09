@@ -53,6 +53,12 @@ resources:
   - xrs.yaml
   # flux-apps ./apps/claim-machinery-api + -> ./claim-machinery-order
   - claim-machinery-api.yaml
+  # sthings-portal in front of claim-machinery-api (#681): namespace, its
+  # ZITADEL client + emergency users (SOPS), the CA, then the portal
+  - machinery-portal-namespace.yaml
+  - machinery-portal-auth.enc.yaml
+  - machinery-portal-oidc-ca.yaml
+  - machinery-portal.yaml
   # machinery's gRPC bearer token (MACHINERY_AUTH_TOKEN), the substituteFrom
   # Secret of the flux cicd component machinery-auth-sops -- see the
   # machinery note in cicd-platform.yaml
