@@ -1,0 +1,52 @@
+---
+# The environment of machinery-order-service on machinery-hv (#927 phase 2),
+# envFrom after the base ConfigMap (flux apps/machinery-order-service). Same
+# keys as LabDA's (stuttgart-things clusters/labda/vsphere/sthings-infra/
+# machinery-order-service-cluster.yaml), this lab's values. Nothing secret:
+# the GitHub App key, the claim-api client credentials and the machinery
+# token are the SOPS files beside it. No Reloader here: after a change,
+# kubectl -n machinery-order-service rollout restart deploy/machinery-order-service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: machinery-order-service-cluster
+  namespace: machinery-order-service
+  labels:
+    app.kubernetes.io/managed-by: flux
+data:
+  # claim-machinery-api on this cluster, in-cluster (its own host serves the
+  # API too). Renders with the orderer's token, which MOS forwards. MOS is let
+  # in by ./claim-machinery-order/networkpolicy.yaml.
+  CLAIM_API_URL: http://claim-machinery-api.claim-machinery.svc.cluster.local:8080
+  # The service's own token, for Orders created with kubectl (no orderer token
+  # to forward): client credentials of the ZITADEL machine user
+  # machinery-order-service (zitadel-config claim_machinery_machine_users),
+  # id + secret in ./machinery-order-service-claim-api.enc.yaml.
+  # = outputs claim_machinery_token_url / claim_machinery_scope of
+  # ../platform/zitadel-config.
+  CLAIM_API_OIDC_TOKEN_URL: https://zitadel.platform.sthings.lab/oauth/v2/token
+  CLAIM_API_OIDC_SCOPE: "openid profile urn:zitadel:iam:org:project:id:399985216216629471:aud urn:zitadel:iam:org:projects:roles"
+  # GitHub App machinery-order-bot, the SAME app as LabUL/LabDA: contents +
+  # pull_requests write; installation 182262856 covers stuttgart-things/
+  # stuttgart-things and (since 2026-12-09, #927) stuttgart-things/harvester.
+  # Key: ./machinery-order-service-github-app.enc.yaml, a byte-identical copy
+  # of LabDA's (same age recipient) -- rotating it is a change in ALL THREE labs.
+  GITHUB_APP_ID: "5771683"
+  GITHUB_APP_INSTALLATION_ID: "182262856"
+  # ---- ZITADEL (platform) -------------------------------------------------
+  # The orderer's token is forwarded to claim-machinery-api, so the audience
+  # is claim-machinery's (the sthings-backstage project) = output
+  # claim_machinery_audience = AUTH_OIDC_AUDIENCE of
+  # ./claim-machinery-order/claim-machinery-order.yaml. Quoted: digits only.
+  AUTH_OIDC_ISSUER: https://zitadel.platform.sthings.lab
+  AUTH_OIDC_AUDIENCE: "399985216216629471"
+  AUTH_OIDC_CA_FILE: /etc/ssl/custom/trust-bundle.pem
+  # ---- Visibility, as on LabUL/LabDA ---------------------------------------
+  # An order is visible to its orderer, its owner and the owner's group.
+  # The machinery-portal forwards X-Forwarded-User/-Groups for the UI -- safe
+  # because the own host orders.machinery-hv serves the API only (route-api)
+  # and ./machinery-order-service-networkpolicy.yaml lets in only the gateway,
+  # the kubelet and the portal pod.
+  AUTH_TRUST_FORWARDED_USER: "true"
+  # Admins see every order (backstage_roles in zitadel-config users.auto.tfvars).
+  AUTH_ADMIN_ROLES: backstage-platform

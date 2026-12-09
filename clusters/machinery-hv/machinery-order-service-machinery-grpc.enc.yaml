@@ -1,0 +1,23 @@
+apiVersion: v1
+data:
+    token: ENC[AES256_GCM,data:DHN+5MI9pesg4migjJeNNbhupCRK8yZxtPsMISWiArqv3riB+k12xY180GS8ym4xztZ4AFmfn2hCBXQCbCI/AKIyBvZ7kI3FH5TACDF1j0oX4azc5S05Ug==,iv:3jTZJ/JoObDInAWqZ4xsP240KjYD6s865NPegeQL1kE=,tag:U28SEp+sFp6l3FrEuJyzvQ==,type:str]
+kind: Secret
+metadata:
+    creationTimestamp: null
+    name: machinery-grpc
+    namespace: machinery-order-service
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAwK3h3dnVzSUZ3MnA1V2xN
+            eWtYa01TeHhIcVJVMlNHd2pkT2xiczZBVXowCnhINWIrNVI4SnBpZkRONHgyL2Jr
+            a2YxZ1hpZ09QMHo0Qk1ZeW16bmVRejAKLS0tIE81UFRXNjdIRy9RRTBDYTVJQW1n
+            bURnVnNKc1RvUGdoK3U5bDRCNHFWb2sKYU6PQv082jyJNQ5tdMmexcDq+zobunaj
+            rKNWgAu9HRjKIG/4V6zXAMCKhrSWA1rsdCOknWYLlLaEQ+dnAaBCCA==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-09T12:15:22Z"
+    mac: ENC[AES256_GCM,data:KOnvhHY0bFpc9FNL7L6A5N586Vptz/hG1mbAfXu/luG76ym3S9+8ViSaa+BT1VXJ1J53mtP4t+pzKFfgjH+r/eqtIaFWJklVizLwwtTNs1Dz3EGdFKfk0iY6bhjkgKg9COONctSn/L5xNt62mOehqyGMxI6xcUsMWrh7gOx3SYg=,iv:hFPu7v8nmpJkxA067blhuVkZJZZuEWCyOWctCdIurgQ=,tag:QAy4x3hCBIQNkHcJUezjXw==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0

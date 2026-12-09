@@ -1,0 +1,42 @@
+---
+# Who may talk to machinery-order-service at all (#927 phase 2), as
+# ./claim-machinery-order/networkpolicy.yaml. Its UI trusts X-Forwarded-User /
+# X-Forwarded-Groups from the machinery-portal (AUTH_TRUST_FORWARDED_USER,
+# ./machinery-order-service-cluster.yaml). The Gateway path is covered (the
+# own host serves the API only, route-api), but any pod could send the
+# headers straight to the Service. So the pod only takes traffic from:
+#  * ingress: the Cilium Gateway -- /api, /health, /ready, /version on
+#    orders.machinery-hv.sthings.lab (Backstage, the claims CLI later);
+#  * host: the kubelet's probes (:8082) and the kube-apiserver proxy;
+#  * the machinery-portal: the proxied UI under /orders.
+# MOS calls out (claim-machinery-api, machinery, ZITADEL, api.github.com);
+# egress is not touched (no egress section). No ServiceMonitor scrapes it.
+# Same namespace as the Namespace in flux-system's apply, so this file is
+# applied there too.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: machinery-order-service-ingress
+  namespace: machinery-order-service
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: machinery-order-service
+  ingress:
+    - fromEntities:
+        - host
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: machinery-portal
+            app.kubernetes.io/name: sthings-portal
+            io.cilium.k8s.policy.serviceaccount: sthings-portal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

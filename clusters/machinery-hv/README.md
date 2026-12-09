@@ -107,6 +107,8 @@ clusters/machinery-hv/              flux-system syncs this -- only what kustomiz
   claim-machinery-api.yaml          claim-machinery-api v0.47.2 (claims.machinery-hv.sthings.lab),
                                     BASE_PATH /claims behind the machinery-portal, own host API only
                                     + -> ./claim-machinery-order (order auth, trust bundle)
+  machinery-order-service*.yaml     machinery-order-service (#927): namespace, environment,
+                                    CA, 3 SOPS Secrets, CNP, the app
   machinery-portal*.yaml            sthings-portal in front of claim-machinery-api (#681):
                                     namespace, auth Secret (SOPS), ZITADEL CA, portal + route
   pki.yaml                          -> ./pki  (the OpenBao CA, after cert-manager)
@@ -183,9 +185,9 @@ machinery-portal.
     [`claim-machinery-api.yaml`](./claim-machinery-api.yaml)) -- the UI is
     only in the portal;
   - [`claim-machinery-order/networkpolicy.yaml`](./claim-machinery-order/networkpolicy.yaml)
-    lets in only the gateway, the kubelet and the portal pod. A new in-cluster
-    caller (Prometheus, the order service) needs an entry there, or its
-    traffic is dropped.
+    lets in only the gateway, the kubelet, the portal pod and
+    machinery-order-service (#927). A new in-cluster caller (Prometheus, ...)
+    needs an entry there, or its traffic is dropped.
 
   `POST /api/v1/claim-templates/{name}/order` never reads the headers: API
   orders always need a ZITADEL bearer token.
@@ -224,6 +226,36 @@ Check after the rollout:
 ```bash
 curl -sk -o /dev/null -w '%{http_code}\n' https://machinery-portal.machinery-hv.sthings.lab/claims/ui/   # 302 to the login
 ```
+
+## machinery-order-service (#927)
+
+[machinery-order-service](https://github.com/stuttgart-things/machinery-order-service)
+(MOS) takes orders, renders them through claim-machinery-api, opens the pull
+request in `stuttgart-things/harvester` and follows each order through Flux
+and machinery to Ready. It never applies anything itself. Configured in
+[`machinery-order-service.yaml`](./machinery-order-service.yaml) (a copy of
+the flux component) and
+[`machinery-order-service-cluster.yaml`](./machinery-order-service-cluster.yaml)
+(the environment, LabDA's keys).
+
+- **Here, not on platform:** the machinery-portal serves it under `/orders/`
+  and forwards the user, which MOS may only trust in-cluster behind
+  [`machinery-order-service-networkpolicy.yaml`](./machinery-order-service-networkpolicy.yaml).
+  The own host `orders.machinery-hv.sthings.lab` serves `/api`, `/health`,
+  `/ready`, `/version` only; `/` redirects to the portal.
+- **Secrets (SOPS):**
+  - `machinery-order-service-github-app.enc.yaml`: the key of the GitHub App
+    `machinery-order-bot`, a **byte-identical copy of LabDA's** (same age
+    recipient). Rotating it is a change in all three labs.
+  - `machinery-order-service-claim-api.enc.yaml`: client credentials of the
+    ZITADEL machine user `machinery-order-service` (Terraform outputs
+    `claim_machinery_client_ids` / `_client_secrets` of
+    `../platform/zitadel-config`), for orders created with kubectl.
+  - `machinery-order-service-machinery-grpc.enc.yaml`: Secret `machinery-grpc`,
+    machinery's gRPC token (= `MACHINERY_AUTH_TOKEN` of
+    `machinery-auth-sops-secrets.enc.yaml`), named by the ManagementCluster.
+- **No Reloader:** after a change of the ConfigMap or a Secret,
+  `kubectl -n machinery-order-service rollout restart deploy/machinery-order-service`.
 
 ## Open points
 

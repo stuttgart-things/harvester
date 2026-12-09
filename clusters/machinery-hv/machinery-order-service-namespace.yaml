@@ -1,0 +1,12 @@
+---
+# Namespace of machinery-order-service (#927 phase 2). Fixed name: the
+# service's base names it in its ClusterRoleBinding. Shipped here, beside the
+# SOPS Secrets and ConfigMaps flux-system applies in the same go (Namespace
+# first), not by ./machinery-order-service.yaml -- whose inner OCIRepository
+# and Kustomization live in this namespace too.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: machinery-order-service
+  labels:
+    app.kubernetes.io/managed-by: flux
