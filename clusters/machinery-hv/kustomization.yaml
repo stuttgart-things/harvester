@@ -61,6 +61,16 @@ resources:
   - machinery-portal-auth.enc.yaml
   - machinery-portal-oidc-ca.yaml
   - machinery-portal.yaml
+  # machinery-order-service (#927 phase 2): namespace first, its environment,
+  # CA, the three SOPS Secrets, the CNP, then the app
+  - machinery-order-service-namespace.yaml
+  - machinery-order-service-cluster.yaml
+  - machinery-order-service-trust-bundle.yaml
+  - machinery-order-service-github-app.enc.yaml
+  - machinery-order-service-claim-api.enc.yaml
+  - machinery-order-service-machinery-grpc.enc.yaml
+  - machinery-order-service-networkpolicy.yaml
+  - machinery-order-service.yaml
   # machinery's gRPC bearer token (MACHINERY_AUTH_TOKEN), the substituteFrom
   # Secret of the flux cicd component machinery-auth-sops -- see the
   # machinery note in cicd-platform.yaml

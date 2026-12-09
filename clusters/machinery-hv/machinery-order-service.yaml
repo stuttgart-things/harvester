@@ -1,0 +1,71 @@
+---
+# machinery-order-service (MOS) on machinery-hv (#927 phase 2): takes orders
+# (REST, ZITADEL token or the machinery-portal's forwarded user), renders them
+# through claim-machinery-api, opens the pull request in stuttgart-things/
+# harvester and follows each order through Flux and machinery to Ready. It
+# never applies anything to a cluster; its only write path is git.
+#
+# Here, not on platform as LabUL/LabDA put it on their infra clusters: the
+# machinery-portal on this cluster serves it under /orders/ and forwards the
+# user, which MOS may only trust in-cluster behind a CiliumNetworkPolicy
+# (#927, "Target picture").
+#
+# A written-out copy of stuttgart-things/flux apps/platform/components/
+# machinery-order-service (this cluster has no apps-platform bundle), its
+# variables filled in. Keep it in step with the component.
+#
+# REQUIRES in namespace machinery-order-service, from flux-system (./kustomization.yaml):
+#   ./machinery-order-service-namespace.yaml
+#   ./machinery-order-service-cluster.yaml          (ConfigMap, the environment)
+#   ./machinery-order-service-trust-bundle.yaml     (the sthings.lab CA)
+#   ./machinery-order-service-github-app.enc.yaml   (SOPS, = LabDA's)
+#   ./machinery-order-service-claim-api.enc.yaml    (SOPS, client credentials)
+#   ./machinery-order-service-machinery-grpc.enc.yaml (SOPS, machinery's token,
+#     for the ManagementCluster of phase 3)
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: machinery-order-service
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+spec:
+  dependsOn:
+    - name: cilium-gateway
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-apps
+  path: ./apps/machinery-order-service
+  components:
+    # Own host orders.machinery-hv.sthings.lab: /api, /health, /ready,
+    # /version only -- the UI only through the portal (what makes
+    # AUTH_TRUST_FORWARDED_USER safe). / answers 302 to the portal.
+    - ./components/route-api
+    - ./components/root-redirect-portal
+    # No GRPCRoute: no gRPC client outside the cluster yet.
+    - ./components/grpc-none
+  postBuild:
+    substitute:
+      MACHINERY_ORDER_SERVICE_VERSION: v0.21.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery-order-service
+      FLUX_SOURCE_API_VERSION: v1
+      MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_CONFIGMAP: machinery-order-service-trust-bundle
+      MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_KEY: trust-bundle.pem
+      # = the portal key `orders` (PORTAL_SERVICES, ./machinery-portal.yaml,
+      # phase 4): the portal forwards /orders/... unchanged.
+      MACHINERY_ORDER_SERVICE_BASE_PATH: /orders
+      MACHINERY_ORDER_SERVICE_HOSTNAME: orders
+      MACHINERY_ORDER_SERVICE_PORTAL_HOSTNAME: machinery-portal
+      MACHINERY_ORDER_SERVICE_GRPC_HOSTNAME: orders-grpc
+      # No Reloader on this cluster; the annotation is harmless.
+      MACHINERY_ORDER_SERVICE_RELOADER_AUTO: "true"
+      DOMAIN: machinery-hv.sthings.lab
+      GATEWAY_NAME: machinery-hv-sthings-gateway
+      GATEWAY_NAMESPACE: default

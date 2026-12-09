@@ -1,0 +1,24 @@
+apiVersion: v1
+data:
+    CLAIM_API_OIDC_CLIENT_ID: ENC[AES256_GCM,data:FzIH4VVqhXlG/xuVtS7cZVv1pHASj0fRcA33DayHy5k=,iv:gJrfwsEP/xh9mIVWRE6DObusmlR/Ycqhme1QfW+J73k=,tag:g2iDgBjhnXGLgicMnL1KjQ==,type:str]
+    CLAIM_API_OIDC_CLIENT_SECRET: ENC[AES256_GCM,data:n249xpHidgNTOnLl6g7N1ioMHBu6M0Td3/W2YDeTx2es7hZBMYB8jDoLILSkMGYs8d4GLFjy9AmQmLgnwAhIt4jHT4aLPpcDFaOylScbhhlYShsdtTVhbA==,iv:25bpKg05MElzpH2UAv3Qc4KR0d3xKt6M7SomaudW7N0=,tag:L3hXCt+sxWurZv8dHZVpVQ==,type:str]
+kind: Secret
+metadata:
+    creationTimestamp: null
+    name: machinery-order-service-claim-api
+    namespace: machinery-order-service
+sops:
+    age:
+        - recipient: age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhVDgxSitwV0RwSGFvSmZh
+            eGg2dmFNZWtJWmM1ZUhMczRRV040UmpXRmtjCmtiRUN2YnZIbElVUUtPTW0xcUwy
+            WlJTb2dGRmQ2bnl1MElYelFERm1jb1EKLS0tIHI3U3NFNTg1OXJrOXN3cEw5OGsx
+            UE9jaHQwamJ4K3lUVWFRRzhUMW1Qc0EKXP8im1XVH4Y1pE3vOmVNKiEFAQ7clt63
+            qTU+xmxiBMCBibGDMiOiSsnIR3SuwuOIztMqZzjRIdklbH5z0+oNQw==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-09T12:15:22Z"
+    mac: ENC[AES256_GCM,data:j9pLEP7QLFOOyXnmuS5VmwAp72PPxcWPnQD377SevQwRziMfrsBJhJqTFx4lS4prUCE2TpATB78iVe1qnnfMl+98MPRzmjTAOaudpMW1UicPFiBLmLGHxrCgsfb02b3tag8tFjtBWLsJ+1TCZajsqU/Bwvz8xFGRKkMgRArvgKI=,iv:4sljFA/12+Ai8Hpp161xVXdnxrBioNrYCK2/oxeBoAk=,tag:/1IS5wKsNGND8P5bvHy2jA==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.11.0

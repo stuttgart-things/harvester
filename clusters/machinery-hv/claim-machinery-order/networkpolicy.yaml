@@ -10,7 +10,11 @@
 #  * ingress: the Cilium Gateway (Envoy) -- Backstage, the claims CLI and
 #    browsers via claims.machinery-hv.sthings.lab;
 #  * host: the kubelet's probes (and the kube-apiserver proxy);
-#  * the machinery-portal: the proxied UI under /claims.
+#  * the machinery-portal: the proxied UI under /claims;
+#  * machinery-order-service (#927 phase 2): renders orders and reads the
+#    template catalog, with the orderer's token or its own client
+#    credentials (bearer tokens -- it never sends the forwarded headers to
+#    the API; POST .../order does not read them anyway).
 # No ServiceMonitor scrapes it. When one comes, add Prometheus here or its
 # scrapes are dropped. Egress is not touched (no egress section).
 #
@@ -38,6 +42,15 @@ spec:
             k8s:io.kubernetes.pod.namespace: machinery-portal
             app.kubernetes.io/name: sthings-portal
             io.cilium.k8s.policy.serviceaccount: sthings-portal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: machinery-order-service
+            app.kubernetes.io/name: machinery-order-service
+            io.cilium.k8s.policy.serviceaccount: machinery-order-service
       toPorts:
         - ports:
             - port: "8080"
