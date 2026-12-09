@@ -50,7 +50,6 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 | `matrix-edge` | 192.168.8.30 | host | matrix | - | - |
 | `wled-edge` | 192.168.8.31 | host | wled-matrix | - | - |
 | `ddwrt` | 192.168.10.1 | router | network | - | - |
-| `geekom` | 192.168.10.50 | host | jump-server | - | - |
 | `machinery-hv` | 192.168.10.105 | rke2-cluster | machinery-hv | machinery-hv | yes |
 | `crossplane-mgmt` | 192.168.10.108 | k3s-cluster | crossplane-mgmt | crossplane-mgmt | yes |
 | `harvester` | 192.168.10.110 | hypervisor | harvester | harvester | - |
@@ -60,6 +59,7 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 | `wled-matrix` | 192.168.10.123 | host | wled-matrix | - | - |
 | `sthings-tv-strip` | 192.168.10.137 | host | sthings-tv-strip | - | - |
 | `harvester-vip` | 192.168.10.139 | host | harvester | harvester | - |
+| `sthings-air12` | 192.168.10.146 | host | jump-server | - | - |
 | `ollama-gpu` | 192.168.10.147 | host | ollama-gpu | - | yes |
 | `platform` | 192.168.10.160 | k3s-cluster | platform-sthings | platform | - |
 | `homerun2-dev-gateway` | 192.168.10.171 | host | homerun2-dev | homerun2-dev | - |
@@ -132,7 +132,7 @@ There are **5 virtual machines** on Harvester (host `harvester`, 192.168.10.110)
 
 ### jump-server
 
-- **`geekom`** 192.168.10.50: Mini PC. Entry point into the lab network and launch point for Ansible and Dagger runs.
+- **`sthings-air12`** 192.168.10.146: Mini PC (GEEKOM Air12 lite, Ubuntu 25.10), the workstation. Entry point into the lab network and launch point for Ansible and Dagger runs; also runs libvirt (virbr0) and Docker.
 
 ### labda-dns
 
