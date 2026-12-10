@@ -48,3 +48,16 @@ spec:
     name: machinery-hv-orders-xrs
     namespace: flux-system
   # No autoMerge: every order PR is merged by hand.
+  # How to use what an order built here, the cluster part of status.usage
+  # (machinery-order-service #72, v0.24.0+): after the template's own text,
+  # before the runtime part. Go text/template (.order, .params, .xr, .live,
+  # .cluster). No secrets, only where to get them.
+  usage: |
+    **machinery-hv** ({{ .cluster.lab }} lab). Log in with your ZITADEL account,
+    your role `k8s-admin`, `k8s-edit` or `k8s-view` decides what you may do:
+
+    - Web UI: [Headlamp](https://headlamp.machinery-hv.sthings.lab), ZITADEL login.
+    - kubectl: kubelogin (`kubectl oidc-login`, device code, issuer
+      `https://zitadel.platform.sthings.lab`, client `402191486910857312`); the
+      kubeconfig entry is step 8 of `vms/machinery-hv-rke2/README.md` in
+      stuttgart-things/harvester.
