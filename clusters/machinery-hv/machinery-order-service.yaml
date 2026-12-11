@@ -54,7 +54,12 @@ spec:
     - ./components/grpc-none
   postBuild:
     substitute:
-      MACHINERY_ORDER_SERVICE_VERSION: v0.26.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery-order-service
+      # v0.29.0: status.usage.parts rendered as Markdown (v0.27.0), user and
+      # platform audiences (v0.28.0; platform parts only for AUTH_ADMIN_ROLES
+      # = backstage-platform), .order.ownerKind/.ownerName (v0.29.0). CRDs
+      # move with the same tag (ManagementCluster spec.platformUsage,
+      # spec.usageValues; optional, the MC here keeps spec.usage).
+      MACHINERY_ORDER_SERVICE_VERSION: v0.29.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery-order-service
       FLUX_SOURCE_API_VERSION: v1
       MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_CONFIGMAP: machinery-order-service-trust-bundle
       MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_KEY: trust-bundle.pem
