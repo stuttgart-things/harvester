@@ -541,7 +541,7 @@ spec:
   postBuild:
     substitute:
       FLUENT_BIT_NAMESPACE: logging
-      FLUENT_BIT_VERSION: "0.58.3" # datasource=docker depName=ghcr.io/fluent/helm-charts/fluent-bit
+      FLUENT_BIT_VERSION: "0.59.0" # datasource=docker depName=ghcr.io/fluent/helm-charts/fluent-bit
       FLUENT_BIT_CLUSTER_NAME: platform
       FLUENT_BIT_LOKI_HOST: loki-gateway.loki.svc.cluster.local
 ---
