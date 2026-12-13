@@ -130,9 +130,6 @@ spec:
                   target: https://github.com/stuttgart-things/harvester/blob/main/.backstage/catalog-locations.yaml
                   rules:
                     - allow: [Component, Location, System, API, Resource, Template]
-    # Point the claim-machinery-api proxy/plugin at this cluster's actual
-    # HTTPRoute host (claims.${DOMAIN}); the upstream app defaults to the
-    # non-routable claim-api.${DOMAIN} placeholder.
     - target:
         kind: HelmRelease
         name: backstage-configuration
@@ -146,7 +143,6 @@ spec:
             secrets:
               backstage-secrets:
                 secretKVs:
-                  CLAIM_MACHINERY_API_URL: https://claims.${DOMAIN}
                   # ServiceAccount token on the Harvester cluster for the VM
                   # entity provider (backstage-vms-config in
                   # backstage-prereqs.yaml), from backstage-secrets-subst.
