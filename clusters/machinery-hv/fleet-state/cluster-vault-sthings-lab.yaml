@@ -21,6 +21,11 @@ metadata:
   name: cluster-vault-sthings-lab
   labels:
     cluster.stuttgart-things.com/environment: sthings-lab
+    # Same value under <configuration>.<group>/environment, the key
+    # machinery-order-service checks an order's spec.environmentConfig
+    # against (stuttgart-things#4935). The Composition still selects by the
+    # key above.
+    cluster.config.stuttgart-things.com/environment: sthings-lab
 data:
   vault:
     certManagerPolicies:
