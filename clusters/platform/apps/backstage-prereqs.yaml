@@ -47,9 +47,16 @@ data:
   # everything once), pinned questions in Ask AI (v1.51.0, set in
   # backstage-rag-config below), indexing runs read-only (v1.57.0). harvester
   # bump from v1.39.1.
+  # v1.58.0-v1.66.1 (harvester#982): the claim-machinery order path is GONE
+  # (v1.58.0), ordering is only "Order from catalog" through
+  # machinery-order-service. /machinery proxy needs a Backstage token
+  # (v1.59.1), approve/reject orders in /approvals, platform team only
+  # (v1.60.0, teardowns v1.62.0, v1.66.0), order lifetime (v1.63.0), My orders
+  # (v1.65.0), change an order (v1.66.0). Needs apps/backstage of flux
+  # >= v1.279.4 (flux-backstage in ../git-repos.yaml).
   #
   # This ConfigMap WINS over BACKSTAGE_IMAGE_TAG in backstage.yaml: bump both.
-  imageTag: "v1.57.1" # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
+  imageTag: "v1.66.1" # datasource=docker depName=ghcr.io/stuttgart-things/sthings-backstage
 ---
 # Actions and MCP server (image >= v1.38.0, sthings-backstage#277, its
 # docs/mcp.md). Mounted as app-config.actions.yaml through extraAppConfig in
@@ -60,7 +67,7 @@ data:
 # loaded. Without this file the MCP server at /api/mcp-actions/v1 would offer
 # every registered action, also writing ones, to any holder of a static token
 # (backend.auth.externalAccess has one). Same content as the image's
-# app-config.yaml at v1.57.1 (unchanged since v1.39.1): only read-only
+# app-config.yaml at v1.66.1 (unchanged since v1.39.1): only read-only
 # actions of catalog, search, techdocs and vm-info; no kubernetes (its proxy
 # writes to clusters), no scaffolder, no announcements. Keep it in step with the image on a bump.
 apiVersion: v1
@@ -96,7 +103,7 @@ data:
 ---
 # Sets NODE_EXTRA_CA_CERTS to the trust bundle mounted by backstage.yaml's
 # extraVolumeMounts, so Node trusts the cluster CA (e.g. for https calls to
-# claims.${DOMAIN} / claim-machinery-api). Referenced via extraEnvVarsCM.
+# ZITADEL and the order service). Referenced via extraEnvVarsCM.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -152,7 +159,7 @@ data:
         - question: How do I order a VM on our Harvester host?
           link:
             title: Order a Harvester VM
-            url: /create/templates/default/harvester-vm
+            url: /create/templates/default/order-from-catalog
         - question: Which golden images can I use as VM templates on our Harvester host?
           link:
             title: Golden images in the catalog

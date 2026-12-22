@@ -37,6 +37,24 @@ spec:
     tag: v1.278.0 # datasource=github-tags depName=stuttgart-things/flux
   url: https://github.com/stuttgart-things/flux.git
 ---
+# Backstage's own source (harvester#982). The image >= v1.58.0 has no
+# claim-machinery order path any more, and only apps/backstage >= v1.279.4 fits
+# it (no CLAIM_MACHINERY_API_URL, no /claim-machinery proxy). Only
+# ./apps/backstage.yaml reads this: raising flux-apps instead would move Rancher
+# and Argo CD in the same step.
+#
+# DROP THIS once flux-apps reaches >= v1.284.0.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-backstage
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    tag: v1.284.0 # datasource=github-tags depName=stuttgart-things/flux
+  url: https://github.com/stuttgart-things/flux.git
+---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
