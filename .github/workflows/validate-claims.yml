@@ -68,20 +68,24 @@ jobs:
       # policy failure. The resource dir is the whole xrs/ tree; non-XR files
       # (catalog-info.yaml, kustomization.yaml) are skipped by the policies'
       # apiGroup precondition.
-      # orders-xrs holds only a README until the first order. It is skipped
-      # then: without any resource there is nothing to validate.
+      # kyverno reads ONE directory level only. clusters/crossplane-mgmt/xrs is
+      # nested, so the gate had applied its rules to 0 resources and was green
+      # for everything. The manifests are copied flat first. Without the kustomization.yaml files: they have no name, and
+      # kyverno panics on two of them. orders-xrs holds only a README until the first order: skipped.
       - name: Validate claims against policies
         run: |
           rc=0
           for dir in clusters/crossplane-mgmt/xrs clusters/machinery-hv/xrs clusters/machinery-hv/orders-xrs; do
-            if [ -z "$(find "$dir" -name '*.yaml' -print -quit 2>/dev/null)" ]; then
+            flat="$(mktemp -d)"
+            find "$dir" -name '*.yaml' ! -name kustomization.yaml | while read -r f; do cp "$f" "$flat/$(echo "$f" | tr / _)"; done
+            if [ -z "$(ls -A "$flat")" ]; then
               echo "skip $dir: no manifests"
               continue
             fi
-            echo "== $dir"
+            echo "== $dir: $(ls "$flat" | wc -l) manifests"
             dagger call -m "${KYVERNO_MODULE}" \
               validate \
               --policy .policies/tests/kyverno/policies \
-              --resource "$dir" || rc=1
+              --resource "$flat" || rc=1
           done
           exit "$rc"
