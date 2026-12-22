@@ -16,12 +16,16 @@ on:
   pull_request:
     paths:
       - 'clusters/crossplane-mgmt/xrs/**'
+      - 'clusters/machinery-hv/xrs/**'
+      - 'clusters/machinery-hv/orders-xrs/**'
       - '.github/workflows/validate-claims.yml'
   push:
     branches:
       - main
     paths:
       - 'clusters/crossplane-mgmt/xrs/**'
+      - 'clusters/machinery-hv/xrs/**'
+      - 'clusters/machinery-hv/orders-xrs/**'
       - '.github/workflows/validate-claims.yml'
 
 jobs:
@@ -64,9 +68,20 @@ jobs:
       # policy failure. The resource dir is the whole xrs/ tree; non-XR files
       # (catalog-info.yaml, kustomization.yaml) are skipped by the policies'
       # apiGroup precondition.
+      # orders-xrs holds only a README until the first order. It is skipped
+      # then: without any resource there is nothing to validate.
       - name: Validate claims against policies
         run: |
-          dagger call -m "${KYVERNO_MODULE}" \
-            validate \
-            --policy .policies/tests/kyverno/policies \
-            --resource clusters/crossplane-mgmt/xrs
+          rc=0
+          for dir in clusters/crossplane-mgmt/xrs clusters/machinery-hv/xrs clusters/machinery-hv/orders-xrs; do
+            if [ -z "$(find "$dir" -name '*.yaml' -print -quit 2>/dev/null)" ]; then
+              echo "skip $dir: no manifests"
+              continue
+            fi
+            echo "== $dir"
+            dagger call -m "${KYVERNO_MODULE}" \
+              validate \
+              --policy .policies/tests/kyverno/policies \
+              --resource "$dir" || rc=1
+          done
+          exit "$rc"
