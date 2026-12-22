@@ -56,8 +56,8 @@ apiVersion: opentofu.m.upbound.io/v1beta1
 kind: Workspace
 metadata:
   name: minio-bucket-quota-kasten-harvester
-  # Next to the credentials Secret: a namespaced Workspace reads env Secrets
-  # from its own namespace only.
+  # Same namespace as the MinIO credentials: a namespaced Workspace reads its env
+  # values only from there.
   namespace: crossplane-system
   annotations:
     stuttgart-things.com/management-cluster: machinery-hv
