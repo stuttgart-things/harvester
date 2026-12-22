@@ -146,6 +146,23 @@ spec:
         - op: replace
           path: /spec/sourceRef/name
           value: flux-machinery
+    # harvester-vm v0.2.1 (harvester#979): keeps the MAC Harvester generated.
+    # v0.2.0, which the profile of flux v1.278.0 pins, removes it from the VM.
+    # Drop this patch once flux-infra's machinery profile is at >= v0.2.1.
+    - target:
+        kind: Kustomization
+        name: crossplane-configs
+      patch: |
+        - op: add
+          path: /spec/patches
+          value:
+            - target:
+                kind: Configuration
+                name: stuttgart-things-crossplane-configurations-harvester-vm
+              patch: |
+                - op: replace
+                  path: /spec/package
+                  value: ghcr.io/stuttgart-things/crossplane-configurations/harvester-vm:v0.2.1
   postBuild:
     substitute:
       APPS_SOURCE: flux-infra
