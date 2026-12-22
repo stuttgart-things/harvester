@@ -1,0 +1,22 @@
+---
+apiVersion: resources.stuttgart-things.com/v1alpha1
+kind: XVirtualMachine
+metadata:
+  annotations:
+    stuttgart-things.com/template: xr-virtualmachine-harvester
+    stuttgart-things.com/management-cluster: machinery-hv
+    stuttgart-things.com/source-path: clusters/machinery-hv/orders-xrs/dev-test-xvirtualmachine.yaml
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    stuttgart-things.com/requested-by: user:default/mcfly
+    stuttgart-things.com/owner: user:default/mcfly
+    stuttgart-things.com/order-id: ord-ba52b1e24776
+  labels:
+    stuttgart-things.com/order-id: ord-ba52b1e24776
+  name: dev-test
+  namespace: default
+spec:
+  size: small
+  provider: harvester
+  environment: harvester
+  os: ubuntu24
+  ansible: false
