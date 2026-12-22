@@ -23,6 +23,7 @@ resources:
   # CA ConfigMaps for fluent-bit (logging), Alertmanager (monitoring) and
   # flux-web (flux-system)
   - observability-trust-bundle.yaml
+  - crossplane-trust-bundle.yaml
   # Flux web UI: who may do what after the ZITADEL login (#719)
   - flux-web-rbac.yaml
   # its ZITADEL client (id + secret, SOPS); without it the HelmRelease fails
