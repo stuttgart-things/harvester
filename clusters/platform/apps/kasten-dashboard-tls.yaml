@@ -1,0 +1,64 @@
+---
+# Certificate for https://kasten.harvester.sthings.lab (harvester#980).
+#
+# Harvester has no cert-manager, so it is issued and renewed here and pushed
+# over, like the UI certificate (../harvester-tls-push.yaml). The Ingress is
+# ../../harvester/kasten/dashboard-ingress.yaml.
+#
+# No extra ServiceAccount: Secret harvester-flux-kasten (the kubeconfig Flux
+# runs K10 with) may already write everything in Harvester's kasten-io.
+#
+# Check:
+#   kubectl get certificate,secretstore,pushsecret -n kasten-io
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kasten-dashboard-tls
+  namespace: kasten-io
+spec:
+  commonName: kasten.harvester.sthings.lab
+  dnsNames:
+    - kasten.harvester.sthings.lab
+  secretName: kasten-dashboard-tls # pragma: allowlist secret
+  issuerRef:
+    name: openbao-pki
+    kind: ClusterIssuer
+  duration: 2160h # 90 days
+  renewBefore: 360h # renew 15 days before expiry
+  privateKey:
+    rotationPolicy: Always
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: harvester-kasten-io
+  namespace: kasten-io
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: kasten-io
+      authRef:
+        name: harvester-flux-kasten
+        key: value
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: kasten-dashboard-tls
+  namespace: kasten-io
+spec:
+  refreshInterval: 1h
+  updatePolicy: Replace
+  deletionPolicy: None
+  secretStoreRefs:
+    - name: harvester-kasten-io
+      kind: SecretStore
+  selector:
+    secret:
+      name: kasten-dashboard-tls # pragma: allowlist secret
+  data:
+    # The whole Secret, not key by key: it does not exist on Harvester yet, and
+    # a kubernetes.io/tls Secret with only tls.crt is refused.
+    - match:
+        remoteRef:
+          remoteKey: kasten-dashboard-tls

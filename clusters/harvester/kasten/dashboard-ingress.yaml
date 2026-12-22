@@ -1,0 +1,38 @@
+---
+# https://kasten.harvester.sthings.lab -> the K10 dashboard (harvester#980).
+# Login with a ServiceAccount token (./dashboard-login.yaml), no ZITADEL.
+#
+# Not the chart's own Ingress: this one can change without a K10 upgrade.
+# Harvester's ingress-nginx serves it on 192.168.10.110, next to the UI.
+#
+# DNS: a host-record on the router (docs/install.md, dnsmasq section):
+#   host-record=kasten.harvester.sthings.lab,192.168.10.110
+#
+# Secret kasten-dashboard-tls is pushed from platform
+# (clusters/platform/apps/kasten-dashboard-tls.yaml). Until it is there, nginx
+# answers with its built-in fake certificate.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kasten-dashboard
+  namespace: kasten-io
+  annotations:
+    # K10 serves everything under /k10/, a bare / is a 404.
+    nginx.ingress.kubernetes.io/app-root: /k10/
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - kasten.harvester.sthings.lab
+      secretName: kasten-dashboard-tls # pragma: allowlist secret
+  rules:
+    - host: kasten.harvester.sthings.lab
+      http:
+        paths:
+          - path: /k10/
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 80

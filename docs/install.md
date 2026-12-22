@@ -241,6 +241,10 @@ Test with the k3s binary itself, not with `dig`
 Also set: `host-record=matrix.sthings.lab,192.168.10.120`, the led-catcher Pi
 ([`hosts/matrix/`](../hosts/matrix/README.md)).
 
+For the Kasten dashboard on Harvester's ingress
+([`dashboard-ingress.yaml`](../clusters/harvester/kasten/dashboard-ingress.yaml)):
+`host-record=kasten.harvester.sthings.lab,192.168.10.110`.
+
 Recommended addition for the VIP (gives it a stable name + PTR; use a name that does
 **not** collide with the `harvester` node lease):
 

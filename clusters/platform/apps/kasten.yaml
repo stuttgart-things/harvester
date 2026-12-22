@@ -14,11 +14,11 @@
 # this cluster's MinIO (one node, one disk, same site), 20 GiB quota
 # (clusters/machinery-hv/xrs/kasten-harvester.yaml).
 #
-# EULA: not accepted here on purpose; it is confirmed at the first dashboard
-# login. The dashboard has no route:
-#   kubectl --kubeconfig ~/.kube/harvester -n kasten-io port-forward svc/gateway 8080:80
+# EULA: not accepted here on purpose; it was confirmed at the first dashboard
+# login. Dashboard: https://kasten.harvester.sthings.lab (Ingress in
+# ../../harvester/kasten/dashboard-ingress.yaml, certificate in
+# ./kasten-dashboard-tls.yaml), login with a token:
 #   kubectl --kubeconfig ~/.kube/harvester -n kasten-io create token k10-dashboard --duration=24h
-#   http://localhost:8080/k10/
 apiVersion: v1
 kind: Namespace
 metadata:
