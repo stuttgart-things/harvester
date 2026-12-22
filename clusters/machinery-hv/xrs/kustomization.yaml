@@ -24,3 +24,5 @@ resources:
   - homerun2-visuals.yaml
   # Kasten K10 test target for Harvester, with a 20 GiB quota (harvester#980) -- see the file
   - kasten-harvester.yaml
+  # the local LLM VM, taken over from crossplane-mgmt (harvester#979) -- see the file
+  - ollama-gpu.yaml
