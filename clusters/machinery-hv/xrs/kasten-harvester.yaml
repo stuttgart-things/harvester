@@ -1,0 +1,103 @@
+---
+# TEST backup target for Kasten K10 on the Harvester cluster (harvester#980):
+# ONE bucket on platform's MinIO, a user scoped to it, and a hard quota.
+#
+#   MinioBucket (storage/minio, ProviderConfig `minio`)
+#     -> bucket + policy + user kasten-harvester-k10 on MinIO
+#     -> keys in Secret default/kasten-harvester on this cluster
+#   Workspace minio-bucket-quota-kasten-harvester
+#     -> 20 GiB hard quota on the bucket
+#
+# The keys go to Harvester as the SOPS Secret
+# clusters/harvester/kasten/k10-s3-secret.enc.yaml (type secrets.kanister.io/aws).
+#
+# TEST TARGET ONLY, not a real backup. platform is its own machine (not a
+# Harvester VM), so a copy here survives the loss of the Harvester host, but it
+# is one node with one disk at the same site. The real target follows
+# (stuttgart-things#5767).
+#
+# `deletionPolicy` stays at Orphan and pruning is off: deleting this file (or
+# the XR) must not take the backups with it. Rule 1 of README.md applies.
+apiVersion: storage.stuttgart-things.com/v1alpha1
+kind: MinioBucket
+metadata:
+  name: kasten-harvester
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-hv
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  providerConfigRef:
+    name: minio
+  bucketName: kasten-harvester
+  region: us-east-1
+  access:
+    # K10 writes, lists and deletes (its retention removes expired data).
+    - name: k10
+      scope: bucket
+      connectionSecret:
+        name: kasten-harvester
+        namespace: default
+---
+# The quota. provider-minio has no field for it, so an OpenTofu Workspace sets
+# it, like the versioning Workspace of the minio Configuration does.
+#
+# WHY. MinIO sits on platform's root disk (local-path, which does not enforce
+# the PVC's 10Gi), next to OpenBao, ZITADEL and Harbor: 27 GB free on
+# 2026-12-22. An export must fail before that disk is full.
+#
+# NOT EXACT. MinIO checks the quota against the usage its background scanner
+# last recorded, so a fast upload can go over it. Watch the disk during the
+# first export of a big VM:
+#   ssh sthings@192.168.10.134 df -h /
+#
+# It fails and retries until the bucket above exists. No Delete policy:
+# removing this object leaves the quota in place.
+apiVersion: opentofu.m.upbound.io/v1beta1
+kind: Workspace
+metadata:
+  name: minio-bucket-quota-kasten-harvester
+  # Next to the credentials Secret: a namespaced Workspace reads env Secrets
+  # from its own namespace only.
+  namespace: crossplane-system
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-hv
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: in-cluster
+  managementPolicies: ["Observe", "Create", "Update", "LateInitialize"]
+  forProvider:
+    source: Inline
+    module: |
+      terraform {
+        required_version = ">= 1.5"
+        required_providers {
+          minio = {
+            source  = "aminueza/minio"
+            version = "~> 3.48"
+          }
+        }
+      }
+
+      # Credentials from MINIO_USER / MINIO_PASSWORD (env below).
+      provider "minio" {
+        minio_server = "artifacts.platform.sthings.lab"
+        minio_ssl    = true
+        minio_region = "us-east-1"
+      }
+
+      resource "minio_s3_bucket_quota" "this" {
+        bucket = "kasten-harvester"
+        quota  = 21474836480 # 20 GiB
+        type   = "hard"
+      }
+    env:
+      - name: MINIO_USER
+        secretKeyRef:
+          name: minio-crossplane # pragma: allowlist secret
+          key: AWS_ACCESS_KEY_ID
+      - name: MINIO_PASSWORD
+        secretKeyRef:
+          name: minio-crossplane # pragma: allowlist secret
+          key: AWS_SECRET_ACCESS_KEY
