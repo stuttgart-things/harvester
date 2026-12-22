@@ -182,7 +182,7 @@ jobs:
           # neither is a build input (same rule as packer-pr-build.yml). This
           # matters more here than on a PR: a release moves a pin, and for a dev
           # image that pin PR merges itself — a README edit to u26-dev would
-          # otherwise move u26-dev AND the ubuntu24 alias on crossplane-mgmt.
+          # otherwise move u26-dev AND the ubuntu24 alias on machinery-hv.
           # A dir whose var-file is gone was deleted — there is nothing to build.
           CHANGED=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" \
             | grep -vE '/catalog-info\.yaml$|\.md$' || true)

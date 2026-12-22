@@ -50,8 +50,8 @@ Moves the new image into use.
 
 | # | Step | Where |
 |---|------|-------|
-| 13 | The `pin-bot/<name>` PR moves the pin in `clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml`. Aliases move with their image (`ubuntu24` → `u26-dev`). | GitHub |
-| 14 | Argo CD `showcase-crossplane-platform` syncs the EnvironmentConfig to crossplane-mgmt. | platform |
+| 13 | The `pin-bot/<name>` PR moves the pin in `clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml`. Aliases move with their image (`ubuntu24` → `u26-dev`). | GitHub |
+| 14 | Flux `machinery-hv-fleet-state` applies the EnvironmentConfig on machinery-hv. | machinery-hv |
 | 15 | The next VM ordered with `os: ubuntu24` boots from the new image. | Crossplane → Harvester |
 
 Images are never replaced in place. A newly registered image changes nothing

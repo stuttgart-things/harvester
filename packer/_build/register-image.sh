@@ -21,7 +21,7 @@ set -euo pipefail
 # owns a per-image Longhorn backing class (lh-<uuid>) that backs those VMs'
 # disks, Harvester refuses to delete it under them, and recreating mints a NEW
 # uuid anyway — which invalidates the pins in
-# clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml.
+# clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml.
 #
 # Required env:
 #   HARVESTER_VIP       Harvester endpoint (host, no scheme)
@@ -141,7 +141,7 @@ while [ "$(date +%s)" -lt "${DEADLINE}" ]; do
     echo
     echo "Storage class: ${SC}"
     echo
-    echo "Pin this in clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml:"
+    echo "Pin this in clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml:"
     echo "      ${IMAGE_NAME}:"
     echo "        imageId: ${NAMESPACE}/${VMI_NAME}"
     echo "        storageClassName: ${SC}"

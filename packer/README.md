@@ -143,7 +143,7 @@ an existing image. An image cannot be replaced in place while a VM boots from
 it: it owns a per-image Longhorn backing class (`lh-<uuid>`) backing those VMs'
 disks, Harvester will not delete it under them, and recreating mints a *new*
 uuid regardless — which invalidates the pins in
-`clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml`.
+`clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml`.
 
 So a new image does not take effect on its own: its pin in that file has to move
 to the new `imageId` + `storageClassName`. After a merge the release workflow
