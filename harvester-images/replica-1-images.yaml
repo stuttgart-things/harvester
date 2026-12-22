@@ -13,7 +13,7 @@
 #   kubectl --kubeconfig ~/.kube/harvester -n default get virtualmachineimages \
 #     -o custom-columns='NAME:.metadata.name,SC:.status.storageClassName,PROGRESS:.status.progress'
 # The new lh-* classes are pinned in
-# clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml
+# clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml
 # and the other env configs.
 ---
 # replaces default/sthings-u26-26.928.0903

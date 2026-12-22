@@ -211,7 +211,7 @@ jobs:
       - name: Validate the pin file
         run: |
           pipx run --spec pre-commit-hooks==5.0.0 check-yaml \
-            clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml
+            clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml
 
       - name: Open pin PR
         id: pr

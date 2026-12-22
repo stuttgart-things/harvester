@@ -16,6 +16,7 @@ kind: Kustomization
 resources:
   - environmentconfigs.yaml
   - virtual-machine.yaml
+  - env-config-virtualmachine.yaml
   - providerconfigs.yaml
   - openbao-pki-source-ca.yaml
   # step A -- the ansible login and the kubeconfigs of the clusters driven

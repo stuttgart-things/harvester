@@ -18,7 +18,7 @@ Required env:
   IMAGE_ID       new imageId, <namespace>/<vmi name> (e.g. default/u26-dev-26.928.1200)
   STORAGE_CLASS  the new image's Longhorn class (lh-<uuid>)
 Optional:
-  PIN_FILE       default: the crossplane-mgmt pin file, relative to packer/_build
+  PIN_FILE       default: the machinery-hv pin file, relative to packer/_build
 """
 import os
 import re
@@ -26,7 +26,7 @@ import sys
 
 PIN_FILE = os.environ.get(
     "PIN_FILE",
-    "../../clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml",
+    "../../clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml",
 )
 # Same version shape prune-images.sh recognises: -<YY.MDD.HHMM>, optionally pr<N>.
 # Plus an optional -r<N> suffix: the 1-replica re-imports from #590 are named

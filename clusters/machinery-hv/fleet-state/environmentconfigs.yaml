@@ -138,7 +138,7 @@ data:
   # offline, `sthings` is `$6$…` without `!`.
   # k3s is not needed in the image: Rancher's system-agent installs it.
   # Same image as cluster-vault-sthings-lab above; move both together. pin-bot
-  # does NOT move these (it edits crossplane-mgmt's pin file only).
+  # does NOT move these (it edits env-config-virtualmachine.yaml only).
   # CAUTION: this is part of the machine template of RUNNING clusters
   # (app-dev-hv). Changing it makes Rancher replace their nodes -- #590 did,
   # reverted in this file. Move it only as a planned node replacement.

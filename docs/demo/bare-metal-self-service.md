@@ -180,7 +180,7 @@ wirklich zeigen**. Vier Dinge daran benennen:
 1. Das XR ist deklarativ und kurz: Name, Size, Image. CPU/RAM/Disk, Netz,
    StorageClass und Image-Version kommen aus der EnvironmentConfig
    `virtualmachine-harvester`
-   (`clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml`),
+   (`clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml`),
    die der Packer-Pin-Bot pflegt — hier schließt sich der Kreis zu Abschnitt 2.
 2. Der **Katalogeintrag entsteht mit der Ressource**, nicht später von Hand.
 3. Git ist die Datenbank, es gibt keine zweite.

@@ -2,6 +2,10 @@
 # EnvironmentConfig for the virtual-machine Configuration (XVirtualMachine).
 # Selected by the label below matched against the XR's spec.environment.
 # function-environment-configs needs EXACTLY ONE match per environment.
+#
+# FROZEN: new images are pinned in
+# clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml (harvester#979).
+# This copy goes away with crossplane-mgmt.
 apiVersion: apiextensions.crossplane.io/v1beta1
 kind: EnvironmentConfig
 metadata:

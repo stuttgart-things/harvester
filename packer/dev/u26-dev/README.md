@@ -34,7 +34,7 @@ uses it.
 
 After the merge, `packer-build.yml` releases the image from `main` as
 `u26-dev-<YY.MDD.HHMM>` and opens a `pin-bot/u26-dev` PR that moves the pin in
-[`env-config-virtualmachine.yaml`](../../../clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml)
+[`env-config-virtualmachine.yaml`](../../../clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml)
 to it — the `ubuntu24` alias, which points at `u26-dev`. For a dev image that PR
 auto-merges. Images are never replaced in place, because Harvester will not
 delete one while a VM boots from its Longhorn backing class; existing VMs keep

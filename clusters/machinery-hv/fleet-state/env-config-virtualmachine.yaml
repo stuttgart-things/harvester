@@ -1,0 +1,70 @@
+---
+# EnvironmentConfig for the virtual-machine Configuration (XVirtualMachine).
+# Selected by the label below matched against the XR's spec.environment.
+# function-environment-configs needs EXACTLY ONE match per environment.
+#
+# THIS IS THE PIN FILE: packer-release.yml moves the imageId + storageClassName
+# of a new image here (packer/_build/pin-image.py), and prune-images.sh keeps
+# every image named here. Moved from clusters/crossplane-mgmt (harvester#979).
+#
+# A moved pin is for NEW VMs only. virtual-machine re-emits image and class of
+# an existing VM from its HarvesterVM, so ollama-gpu keeps its older image.
+apiVersion: apiextensions.crossplane.io/v1beta1
+kind: EnvironmentConfig
+metadata:
+  name: virtualmachine-harvester
+  labels:
+    virtual-machine.resources.stuttgart-things.com/environment: harvester
+data:
+  # Ansible defaults, inert unless an XR sets ansible: true. Needs virtual-machine >=v0.1.6.
+  # The inventory is NOT set here — harvester-vm fills in the VM's IP once it boots.
+  ansible:
+    crossplaneProviderConfig: in-cluster
+    ansibleWorkingImage: ghcr.io/stuttgart-things/sthings-ansible:14.0.0
+    playbooks:
+      - sthings.baseos.setup
+    # key+-value form. manage_filesystem=false: no LVM data disk here, the role
+    # would fail with "'lvm_disk' is undefined". vault_instances overrides the
+    # baseos default (tiab, unreachable) — it is only used to fetch the PKI CA.
+    varsFile:
+      - manage_filesystem+-false
+      - update_packages+-true
+      - ansible_become+-true
+      - ansible_become_method+-sudo
+      - vault_instances+-["https://openbao.platform.sthings.lab"]
+  # Harvester placement. images maps spec.os -> {imageId, storageClassName}.
+  # Each image has its OWN Longhorn backing-image class — a wrong class yields a blank disk.
+  #
+  # Images are built under a versioned name (<name>-<YY.MDD.HHMM>) and are never
+  # replaced in place, because Harvester will not delete an image while a VM boots
+  # from its backing class. So a rebuild does NOT take effect until the imageId +
+  # storageClassName below are moved to it, and reverting this file is a complete
+  # rollback. The build job prints both values in its summary; see packer/README.md.
+  harvester:
+    images:
+      ubuntu24:                                                  # alias for u26-dev
+        imageId: default/u26-dev-26.930.0720-r1
+        storageClassName: lh-18ae7033-6cff-4ee6-afbc-192de016aed0
+      sthings-u26:                                               # alias -> newest build
+        imageId: default/sthings-u26-26.1124.1600
+        storageClassName: lh-578a5afb-2764-4b50-b24c-af43612c9480
+      sthings-u26-k3s:
+        imageId: default/sthings-u26-k3s-26.610.0656-r1
+        storageClassName: lh-adfa3c72-de80-43fc-bc5e-8654a7432ac4
+      rocky9-dev:
+        imageId: default/rocky9-dev-26.924.1212-r1
+        storageClassName: lh-09dc853a-786f-41d9-a8d2-6afa0f5b331a
+      sthings-rocky9:
+        imageId: default/sthings-rocky9-26.609.2001-r1
+        storageClassName: lh-b0a8cfc2-3786-4bd4-bdf6-93ddbbc55c2e
+      sthings-leap:
+        imageId: default/sthings-leap-26.609.2020-r1
+        storageClassName: lh-c5ed0368-4387-455f-b6e5-cd085580448e
+      leap-dev:
+        imageId: default/leap-dev-26.930.0912-r1
+        storageClassName: lh-1e0f0a52-1e08-4c5d-86ea-8da8722f46f5
+    providerConfigRef: harvester
+    namespace: vms                                               # on the HARVESTER cluster
+    networkName: default/vms
+    user: sthings
+    sshKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOoe/pqEulMLsJRxBqgbDtdOftsCHq9K2hU1Xr99FQZA sthings@sthings-air12"

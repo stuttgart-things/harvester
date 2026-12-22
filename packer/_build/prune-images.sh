@@ -45,7 +45,7 @@ set -euo pipefail
 NAMESPACE="${NAMESPACE:-default}"
 KEEP="${KEEP:-3}"
 PRUNE_DRY_RUN="${PRUNE_DRY_RUN:-true}"
-PIN_FILE="${PIN_FILE:-../../clusters/crossplane-mgmt/platform/virtual-machine/env-config-virtualmachine.yaml}"
+PIN_FILE="${PIN_FILE:-../../clusters/machinery-hv/fleet-state/env-config-virtualmachine.yaml}"
 
 : "${HARVESTER_VIP:?HARVESTER_VIP is required}"
 : "${HARVESTER_PASSWORD:?HARVESTER_PASSWORD is required}"
