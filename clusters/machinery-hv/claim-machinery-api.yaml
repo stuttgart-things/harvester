@@ -77,7 +77,10 @@ spec:
       # #203, kcl#454): orderRoles instead of anyone, reserved names
       # (harvester-*, longhorn-*, cattle-*, kube-*, *-system) refused, user and
       # platform usage parts.
-      CLAIM_MACHINERY_API_VERSION: v0.51.1 # datasource=docker depName=ghcr.io/stuttgart-things/claim-machinery-api
+      # v0.53.0 (harvester#982), as LabUL: the order response carries the
+      # effective parameters (v0.52.0), changeable parameters (v0.53.0). The
+      # harvester profile is unchanged.
+      CLAIM_MACHINERY_API_VERSION: v0.53.0 # datasource=docker depName=ghcr.io/stuttgart-things/claim-machinery-api
       CLAIM_MACHINERY_API_NAMESPACE: claim-machinery
       # Behind the machinery-portal (./machinery-portal.yaml, #681): the portal
       # forwards /claims/... unchanged, so UI and docs answer under the prefix
@@ -86,7 +89,7 @@ spec:
       # claims CLI and the probes are unchanged. Rolls the pod once (env entry).
       CLAIM_MACHINERY_API_BASE_PATH: /claims
       # The profile at the image tag: renovate moves both in one PR (same dep).
-      CLAIM_MACHINERY_PROFILE_PATH: "https://raw.githubusercontent.com/stuttgart-things/claim-machinery-api/v0.51.1/profiles/harvester.yaml"
+      CLAIM_MACHINERY_PROFILE_PATH: "https://raw.githubusercontent.com/stuttgart-things/claim-machinery-api/v0.53.0/profiles/harvester.yaml"
       FLUX_SOURCE_API_VERSION: v1
       GATEWAY_NAME: machinery-hv-sthings-gateway
       GATEWAY_NAMESPACE: default
