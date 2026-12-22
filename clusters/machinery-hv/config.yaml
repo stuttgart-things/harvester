@@ -59,4 +59,5 @@ spec:
     # the branch (clusters/homerun2-dev/README.md, step 4).
     ref: refs/heads/main
     path: clusters/machinery-hv
-    pullSecret: git-token-auth # pragma: allowlist secret
+    # No pullSecret: the repo is public, Flux only reads it. A token here only adds a
+    # way to fail -- the shared one expired and blocked every sync (2026-12-22, #980).
