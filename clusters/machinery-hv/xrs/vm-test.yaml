@@ -1,0 +1,24 @@
+---
+# Throwaway VM: the first XVirtualMachine on machinery-hv (harvester#979, step
+# C). It proves virtual-machine v0.1.18 + harvester-vm v0.2.0 and the
+# ClusterProviderConfig `harvester` before ollama-gpu is taken over from
+# crossplane-mgmt. small = 2 vCPU / 2 GiB / 32 GiB.
+#
+# No Ansible: ubuntu24 (= u26-dev) does not carry the password the runner uses.
+#
+# Remove it when the test is done. The Kustomization has prune off, so the file
+# alone deletes nothing: delete the XR first, then drop the file (README.md).
+apiVersion: resources.stuttgart-things.com/v1alpha1
+kind: XVirtualMachine
+metadata:
+  name: machinery-vm-test
+  namespace: default
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-hv
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  size: small
+  provider: harvester
+  environment: harvester
+  os: ubuntu24
+  ansible: false
