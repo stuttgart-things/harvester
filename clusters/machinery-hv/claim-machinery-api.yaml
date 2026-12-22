@@ -51,6 +51,37 @@ spec:
   # (./claim-machinery-order). Backstage and the claims CLI use /api.
   components:
     - ./components/route-api
+  # The mount for the lab profile. The flux app has no hook for an own volume,
+  # so this patches the inner Kustomization, which patches the Deployment.
+  patches:
+    - target:
+        kind: Kustomization
+        name: claim-machinery-api
+      patch: |
+        - op: add
+          path: /spec/patches/-
+          value:
+            target:
+              kind: Deployment
+              name: claim-machinery-api
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: claim-machinery-api
+              spec:
+                template:
+                  spec:
+                    volumes:
+                      - name: lab-profile
+                        configMap:
+                          name: claim-machinery-lab-profile
+                    containers:
+                      - name: claim-machinery-api
+                        volumeMounts:
+                          - name: lab-profile
+                            mountPath: /etc/claim-machinery-profile
+                            readOnly: true
   postBuild:
     substitute:
       # v0.29.0: showWhen/enumWhen checked before KCL, 400 with field errors.
@@ -88,8 +119,10 @@ spec:
       # and /api/v1/claim-templates* stay at the root as well: Backstage, the
       # claims CLI and the probes are unchanged. Rolls the pod once (env entry).
       CLAIM_MACHINERY_API_BASE_PATH: /claims
-      # The profile at the image tag: renovate moves both in one PR (same dep).
-      CLAIM_MACHINERY_PROFILE_PATH: "https://raw.githubusercontent.com/stuttgart-things/claim-machinery-api/v0.53.0/profiles/harvester.yaml"
+      # The lab's own profile file (harvester#982, as LabUL): which templates,
+      # and what a developer may order. ./claim-machinery-profile, mounted by
+      # the patch below.
+      CLAIM_MACHINERY_PROFILE_PATH: /etc/claim-machinery-profile/profile.yaml
       FLUX_SOURCE_API_VERSION: v1
       GATEWAY_NAME: machinery-hv-sthings-gateway
       GATEWAY_NAMESPACE: default
@@ -103,6 +136,29 @@ spec:
       CLAIM_MACHINERY_TRUST_BUNDLE_CONFIGMAP: claim-machinery-trust-bundle
       CLAIM_MACHINERY_TRUST_BUNDLE_KEY: trust-bundle.pem
       CLAIM_MACHINERY_SSL_CERT_DIR: /etc/ssl/custom
+---
+# The lab profile, ConfigMap claim-machinery-lab-profile. No dependsOn: the
+# pod above does not start without it (ContainerCreating), so it must not wait
+# for claim-machinery-api. On a fresh bootstrap it retries until the namespace
+# exists.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: claim-machinery-profile
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: cicd
+spec:
+  interval: 1h
+  retryInterval: 2m
+  timeout: 2m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/machinery-hv/claim-machinery-profile
 ---
 # The order-auth ConfigMap and the trust bundle, in the namespace the
 # Kustomization above creates. A Kustomization of its own, as on LabUL

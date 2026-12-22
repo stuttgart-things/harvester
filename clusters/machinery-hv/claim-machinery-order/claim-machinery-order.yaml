@@ -39,9 +39,14 @@ data:
   # renders a portal/API order with the ORDERER's token. Same role as
   # machinery-order-service's AUTH_ADMIN_ROLES (sthings, indy, tommy:
   # backstage_roles in zitadel-config users.auto.tfvars). A non-admin
-  # (backstage-developer) order through the service is refused 400 until the
-  # harvester templates declare those parameters (#927).
+  # (backstage-developer) orders templates that declare those parameters:
+  # xr-namespace >= 0.4.1, xr-virtualmachine >= 0.3.0 (#982).
   AUTH_ADMIN_ROLES: backstage-platform
+  # A template without role profiles is for admins only (harvester#982, as
+  # LabUL). Otherwise a role the lab profile (../claim-machinery-profile) does
+  # not limit would get the full template: AnsibleRun and clusterbook orders,
+  # which have no orderRoles at all, were open to every valid token.
+  AUTH_REQUIRE_ROLE_COVERAGE: "true"
   # NOT set, as LabUL:
   #   AUTH_ORDER_ROLES -- any valid token orders.
   #   GITHUB_DISPATCH_* -- order as PR needs the GitHub App (#681).
