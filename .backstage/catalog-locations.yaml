@@ -14,9 +14,7 @@ spec:
     - ../catalog/clusters/machinery-hv/catalog-info.yaml
     - ../catalog/clusters/platform/catalog-info.yaml
     - ../clusters/crossplane-mgmt/xrs/infra/demo-ns/catalog-info.yaml
-    - ../clusters/crossplane-mgmt/xrs/infra/martin-demo-ns/catalog-info.yaml
     - ../clusters/crossplane-mgmt/xrs/infra/ollama-gpu/catalog-info.yaml
-    - ../clusters/crossplane-mgmt/xrs/infra/silvio/catalog-info.yaml
     - ../packer/dev/leap-dev/catalog-info.yaml
     - ../packer/dev/rocky9-dev/catalog-info.yaml
     - ../packer/dev/u26-dev/catalog-info.yaml
