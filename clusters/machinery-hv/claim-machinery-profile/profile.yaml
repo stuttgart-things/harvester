@@ -1,0 +1,77 @@
+---
+# The Harvester lab's claim-machinery-api profile (harvester#982), after LabUL's
+# (stuttgart-things clusters/labul/proxmox/claim-machinery-profile): which
+# templates machinery-hv serves, and what each role may order. Mounted by
+# ../claim-machinery-api.yaml.
+#
+# The template list is claim-machinery-api's profiles/harvester.yaml v0.53.0,
+# with xr-namespace 0.4.1 and xr-virtualmachine 0.3.0. Bump a pin here.
+#
+# Object entries: `profiles` narrow the form for non-admins; admins
+# (backstage-platform) get the full template. An invalid entry is not served at
+# all (GET /health withheldTemplates). AUTH_REQUIRE_ROLE_COVERAGE
+# (../claim-machinery-order) is on: a template without role profiles is for
+# admins only, that is the plain URLs below.
+#
+# No YAML anchors here: claim-machinery-api decodes entry by entry and drops one
+# that refers to another.
+#
+# NO RELOADER on this cluster. After an edit: kubectl -n claim-machinery
+# rollout restart deploy/claim-machinery-api, then check /health.
+name: harvester
+templates:
+  - source: https://raw.githubusercontent.com/stuttgart-things/kcl/xr-virtualmachine-0.3.0/crossplane/xr-virtualmachine/templates/virtualmachine-harvester.yaml
+    name: xr-virtualmachine-harvester
+    # - names dev-<name>: an order named like an existing VM (ollama-gpu) would
+    #   take over its XR, and its teardown delete that VM;
+    # - small and medium only: Harvester is one node with little free RAM;
+    # - the XR in namespace `default`, as every order's.
+    # order_id, management_cluster and source_path are set by the order
+    # service: limited, never fixed (a fixed field drops the service's value).
+    profiles:
+      - roles: ["*"]
+        parameters:
+          name: {pattern: '^dev-[a-z0-9-]{0,45}[a-z0-9]$', default: dev-vm}
+          claimNamespace: {enum: [default], default: default}
+          size: {enum: [small, medium], default: small}
+          management_cluster: {enum: [machinery-hv]}
+          source_path: {pattern: '^clusters/machinery-hv/orders-xrs/[a-z0-9-]+\.yaml$'}
+          order_id: {pattern: '^ord-[0-9a-f]{12}$'}
+
+  - source: https://raw.githubusercontent.com/stuttgart-things/kcl/xr-namespace-0.4.1/crossplane/xr-namespace/templates/namespace-minimal.yaml
+    name: xr-namespace-minimal
+    # As LabUL: the composition adopts an existing Namespace and a teardown
+    # deletes it with all its contents. Hence only dev-<name>, and only on
+    # machinery-hv itself, not on Harvester where the VMs live.
+    profiles:
+      - roles: ["*"]
+        parameters:
+          name: {pattern: '^dev-[a-z0-9-]{0,45}[a-z0-9]$', default: dev-demo-ns}
+          claimNamespace: {enum: [default], default: default}
+          providerConfig: {enum: [in-cluster], default: in-cluster}
+          management_cluster: {enum: [machinery-hv]}
+          source_path: {pattern: '^clusters/machinery-hv/orders-xrs/[a-z0-9-]+\.yaml$'}
+          order_id: {pattern: '^ord-[0-9a-f]{12}$'}
+
+  - source: https://raw.githubusercontent.com/stuttgart-things/kcl/xr-namespace-0.4.1/crossplane/xr-namespace/templates/namespace-annotated.yaml
+    name: xr-namespace-annotated
+    profiles:
+      - roles: ["*"]
+        parameters:
+          name: {pattern: '^dev-[a-z0-9-]{0,45}[a-z0-9]$', default: dev-demo-ns}
+          claimNamespace: {enum: [default], default: default}
+          providerConfig: {enum: [in-cluster], default: in-cluster}
+          management_cluster: {enum: [machinery-hv]}
+          source_path: {pattern: '^clusters/machinery-hv/orders-xrs/[a-z0-9-]+\.yaml$'}
+          order_id: {pattern: '^ord-[0-9a-f]{12}$'}
+
+  # Admins only (no role profiles).
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/xr-virtualmachine-0.3.0/crossplane/xr-virtualmachine/templates/virtualmachine-minimal.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/xr-virtualmachine-0.3.0/crossplane/xr-virtualmachine/templates/virtualmachine-detailed.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/xr-ansiblerun-0.3.0/crossplane/xr-ansiblerun/templates/ansiblerun-minimal.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/xr-ansiblerun-0.3.0/crossplane/xr-ansiblerun/templates/ansiblerun-baseos.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/xr-ansiblerun-0.3.0/crossplane/xr-ansiblerun/templates/ansiblerun-detailed.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/clusterbook-cluster-gen-0.8.0/kubernetes/clusterbook-cluster-gen/templates/clusterbook-cluster-platform.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/clusterbook-cluster-gen-0.8.0/kubernetes/clusterbook-cluster-gen/templates/clusterbook-cluster-developer.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/clusterbook-cluster-gen-0.8.0/kubernetes/clusterbook-cluster-gen/templates/clusterbook-cluster-detailed.yaml
+  - https://raw.githubusercontent.com/stuttgart-things/kcl/clusterbook-cluster-gen-0.8.0/kubernetes/clusterbook-cluster-gen/templates/clusterbook-cluster-kind.yaml

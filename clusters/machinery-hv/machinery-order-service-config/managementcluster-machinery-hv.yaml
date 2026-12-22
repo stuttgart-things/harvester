@@ -16,13 +16,15 @@ spec:
   #  - ManagedNamespace: xr-namespace-minimal / -annotated;
   #  - AnsibleRun: xr-ansiblerun-minimal / -baseos / -detailed;
   #  - ClusterStack: no template yet; listed because this cluster builds them.
-  # Not: XVirtualMachine (xr-virtualmachine-*; not served here, only
-  # HarvesterVM) and ClusterbookCluster (clusterbook-cluster-*; no CRD here).
+  #  - XVirtualMachine: xr-virtualmachine-harvester (#982), a VM on Harvester;
+  #    developers order small/medium named dev-* (../claim-machinery-profile).
+  # Not: ClusterbookCluster (clusterbook-cluster-*; no CRD here).
   # Any other kind is refused with 400 before its pull request.
   allowedKinds:
     - ManagedNamespace
     - AnsibleRun
     - ClusterStack
+    - XVirtualMachine
   gitops:
     repository: stuttgart-things/harvester
     baseBranch: main
@@ -47,7 +49,23 @@ spec:
   flux:
     name: machinery-hv-orders-xrs
     namespace: flux-system
-  # No autoMerge: every order PR is merged by hand.
+  # No autoMerge: every order waits for a decision.
+  # Approval (#982; machinery-order-service ADR 0007), as LabUL: a platform
+  # engineer approves or rejects in Backstage (/approvals), with `claims orders
+  # approve/reject` or the UI. The service then merges the pull request once
+  # its checks pass, and records who decided. GitHub merges still work.
+  # selfApproval: platform engineers decide their own orders too; a developer
+  # never does (403). teardown removes the order's file; the XR itself is still
+  # deleted by hand here (orders do not prune) until the delete workflow of #982
+  # exists. change needs the change workflow as well.
+  approval:
+    method: squash
+    rules:
+      - name: platform
+        groups: [group:default/platform-team]
+        templates: []
+        actions: [order, teardown, change]
+        selfApproval: true
   # How to use what an order built here, the cluster part of status.usage
   # (machinery-order-service #72, v0.24.0+): after the template's own text,
   # before the runtime part. Go text/template (.order, .params, .xr, .live,

@@ -1,0 +1,16 @@
+---
+# ConfigMap claim-machinery-lab-profile (key profile.yaml), applied by the
+# Kustomization claim-machinery-profile in ../claim-machinery-api.yaml. A fixed
+# name: the Deployment's volume names it. Edit profile.yaml, not this file.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claim-machinery
+configMapGenerator:
+  - name: claim-machinery-lab-profile
+    files:
+      - profile.yaml
+    options:
+      labels:
+        app.kubernetes.io/part-of: claim-machinery
+generatorOptions:
+  disableNameSuffixHash: true
