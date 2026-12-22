@@ -1,0 +1,29 @@
+---
+# Test VM first (harvester#980): snapshot plus export to MinIO, started by hand
+# (`@onDemand`), so the size can be measured before a big VM is exported.
+# Selects ONE VM, not its namespace: K10's default unit is the namespace, and
+# `default` holds four VMs.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: kasten-test
+  namespace: kasten-io
+spec:
+  comment: "Test VM, on demand. TEST TARGET, not a real backup (harvester#980)"
+  frequency: "@onDemand"
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: "@onDemand"
+        profile:
+          name: platform-minio-test
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/virtualMachineRef
+        operator: In
+        values:
+          - vms/kasten-test

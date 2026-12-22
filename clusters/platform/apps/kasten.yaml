@@ -1,0 +1,146 @@
+---
+# Kasten K10 for the HARVESTER cluster, run from here (harvester#980).
+#
+# Harvester has no Flux of its own. platform is a separate machine, so this
+# controller survives a failure or a restore of the VMs K10 backs up.
+# Everything below reaches Harvester through a kubeconfig
+# (kasten-harvester-kubeconfig.enc.yaml, ServiceAccount flux-kasten; rights in
+# clusters/harvester/flux-kasten.yaml). The HelmRelease objects live in
+# `kasten-io` on platform, the workload runs in `kasten-io` on Harvester.
+#
+# Order: prereqs (CA, S3 keys, snapshot class) -> K10 -> Profile -> Policies.
+#
+# THE TARGET IS FOR TESTS ONLY, not a real backup: bucket kasten-harvester on
+# this cluster's MinIO (one node, one disk, same site), 20 GiB quota
+# (clusters/machinery-hv/xrs/kasten-harvester.yaml).
+#
+# EULA: not accepted here on purpose; it is confirmed at the first dashboard
+# login. The dashboard has no route:
+#   kubectl --kubeconfig ~/.kube/harvester -n kasten-io port-forward svc/gateway 8080:80
+#   kubectl --kubeconfig ~/.kube/harvester -n kasten-io create token k10-dashboard --duration=24h
+#   http://localhost:8080/k10/
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kasten-io
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kasten-harvester-prereqs
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/harvester/kasten
+  kubeConfig:
+    secretRef:
+      name: harvester-flux-kasten
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kasten-harvester
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 20m
+  # Off: a removed or renamed file must not uninstall K10 and drop its catalog.
+  prune: false
+  wait: true
+  dependsOn:
+    - name: kasten-harvester-prereqs
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/k10
+  postBuild:
+    substitute:
+      K10_CLUSTER_NAME: harvester
+      K10_CA_CERT_CONFIGMAP: openbao-pki-ca
+      K10_CA_CERT_KEY: ca.crt
+  patches:
+    # The namespace is declared above, with the kubeconfig Secret in it.
+    - target:
+        kind: Namespace
+      patch: |
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: not-used
+        $patch: delete
+    - target:
+        kind: HelmRelease
+      patch: |
+        - op: add
+          path: /spec/kubeConfig
+          value:
+            secretRef:
+              name: harvester-flux-kasten
+---
+# The S3 Location Profile. Its own Kustomization because K10 checks a Profile
+# once, when it appears -- the S3 Secret must be there first.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kasten-harvester-location-profile
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 10m
+  prune: false
+  wait: true
+  dependsOn:
+    - name: kasten-harvester
+  sourceRef:
+    kind: GitRepository
+    name: flux-infra
+  path: ./infra/k10/location-profile
+  postBuild:
+    substitute:
+      # The name says it wherever the Profile shows up in the dashboard.
+      K10_PROFILE_NAME: platform-minio-test
+      K10_PROFILE_BUCKET: kasten-harvester
+      K10_PROFILE_S3_ENDPOINT: https://artifacts.platform.sthings.lab
+  patches:
+    - target:
+        kind: HelmRelease
+      patch: |
+        - op: add
+          path: /spec/kubeConfig
+          value:
+            secretRef:
+              name: harvester-flux-kasten
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kasten-harvester-policies
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: false
+  dependsOn:
+    - name: kasten-harvester-location-profile
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./clusters/harvester/kasten/policies
+  kubeConfig:
+    secretRef:
+      name: harvester-flux-kasten
