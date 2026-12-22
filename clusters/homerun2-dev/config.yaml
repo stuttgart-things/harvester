@@ -63,4 +63,5 @@ spec:
     # cluster is undone by the next reconcile, about a minute later.
     ref: refs/heads/main
     path: clusters/homerun2-dev
-    pullSecret: git-token-auth # pragma: allowlist secret
+    # No pullSecret: the repo is public, Flux only reads it. A token here only adds a
+    # way to fail -- the shared one expired and blocked every sync (2026-12-22, #980).
