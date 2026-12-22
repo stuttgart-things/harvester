@@ -1,0 +1,40 @@
+---
+# Ollama on the Harvester host's RTX 5060 Ti (16 GB), the local LLM endpoint for
+# Backstage RAG-AI (harvester#526). Runbook: hosts/ollama-gpu/README.md.
+#
+# TAKEN OVER from crossplane-mgmt (harvester#979): the VM, its disk and its
+# cloud-init Secret existed before this XR. The old XR on crossplane-mgmt and
+# everything it composed are PAUSED there. Never delete them, not through git
+# either: Crossplane would delete this VM.
+#
+# DELETING THIS XR DELETES THE VM AND ITS DISK. Pruning is off, so removing the
+# file alone does nothing.
+#
+# xlarge = 16 vCPU / 16 GiB / 256 GiB. The models live in VRAM, but RAM stages
+# them: with large (8 GiB) a model swap (gemma3 <-> qwen3) got llama-server
+# OOM-killed on 2026-10-27. The disk holds the model files.
+apiVersion: resources.stuttgart-things.com/v1alpha1
+kind: XVirtualMachine
+metadata:
+  name: ollama-gpu
+  namespace: default
+  annotations:
+    stuttgart-things.com/management-cluster: machinery-hv
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  size: xlarge
+  provider: harvester
+  environment: harvester
+  # Must map to the image the disk was made from while the VM is taken over
+  # (../fleet-state/virtual-machine.yaml): a PVC's storageClassName is immutable.
+  os: sthings-u26
+  # The base OS play ran on 2026-10-27. true would run it again, with package
+  # updates, and an NVIDIA driver bump puts the LLM on the CPU (ansible#1528).
+  ansible: false
+  # The MAC of the static lease for 192.168.10.147. Without it the takeover
+  # drops the MAC and the VM gets another address on its next start.
+  macAddress: "c6:a7:6d:4b:78:1a"
+  hostDevices:
+    # The name Harvester's pcidevices-controller gave the device in this VM.
+    - name: harvester-000001000
+      deviceName: nvidia.com/2d04
