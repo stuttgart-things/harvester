@@ -1,0 +1,66 @@
+---
+# VM disks are Block volumes. K10 exports those only if their StorageClass says
+# so (`k10.kasten.io/sc-supports-block-mode-exports`). Harvester makes one class
+# per VM image, so each image with VMs to back up needs an entry here -- and its
+# name in the ClusterRole in ../flux-kasten.yaml.
+#
+# These classes belong to Harvester. A StorageClass is immutable apart from its
+# metadata, so the fields below repeat the live ones and only the annotation is
+# new. `prune: disabled`: removing an entry must never delete the class.
+---
+# image u26-dev-26.930.0720-r1: the test VM kasten-test
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: lh-18ae7033-6cff-4ee6-afbc-192de016aed0
+  annotations:
+    k10.kasten.io/sc-supports-block-mode-exports: "true"
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/ssa: merge
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+parameters:
+  backingImage: "vmi-18ae7033-6cff-4ee6-afbc-192de016aed0"
+  migratable: "true"
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+---
+# image u26-dev: crossplane-mgmt
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: lh-7f7c570a-a326-4232-b291-3f2a946aeadf
+  annotations:
+    k10.kasten.io/sc-supports-block-mode-exports: "true"
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/ssa: merge
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+parameters:
+  backingImage: "vmi-7f7c570a-a326-4232-b291-3f2a946aeadf"
+  migratable: "true"
+  numberOfReplicas: "3"
+  staleReplicaTimeout: "30"
+---
+# image sthings-u26-26.924.1008: machinery-hv
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: lh-fdd94630-26a5-4a13-8eed-d905fb9ddfdd
+  annotations:
+    k10.kasten.io/sc-supports-block-mode-exports: "true"
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/ssa: merge
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+parameters:
+  backingImage: "vmi-fdd94630-26a5-4a13-8eed-d905fb9ddfdd"
+  migratable: "true"
+  numberOfReplicas: "3"
+  staleReplicaTimeout: "30"

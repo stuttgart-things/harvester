@@ -1,0 +1,36 @@
+---
+# Token login for the K10 dashboard (chart 9.x brings no account for it):
+#   kubectl --kubeconfig ~/.kube/harvester -n kasten-io create token k10-dashboard --duration=24h
+# k10-admin and k10-ns-admin come with the K10 chart, installed after this.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: k10-dashboard
+  namespace: kasten-io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: k10-dashboard-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k10-admin
+subjects:
+  - kind: ServiceAccount
+    name: k10-dashboard
+    namespace: kasten-io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k10-dashboard-ns-admin
+  namespace: kasten-io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k10-ns-admin
+subjects:
+  - kind: ServiceAccount
+    name: k10-dashboard
+    namespace: kasten-io

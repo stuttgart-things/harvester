@@ -1,0 +1,15 @@
+---
+# The snapshot class K10 uses. Same settings as Harvester's own
+# `longhorn-snapshot` (type `snap`, a local Longhorn snapshot; K10 does not work
+# with `bak`), as a separate object so nothing here edits a chart-managed one.
+# Exactly ONE class per driver may carry the annotation, or snapshots fail.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: longhorn-snapshot-k10
+  annotations:
+    k10.kasten.io/is-snapshot-class: "true"
+driver: driver.longhorn.io
+deletionPolicy: Delete
+parameters:
+  type: snap
