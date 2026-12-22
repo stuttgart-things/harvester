@@ -1,0 +1,73 @@
+---
+# XVirtualMachine on this cluster (harvester#979): VMs on Harvester are ordered
+# here instead of on crossplane-mgmt.
+#
+# LONG CR NAME ON PURPOSE. It is the name Crossplane derives from the package
+# path, so a dependent can never add a second CR for the same source (duplicate
+# lock node -> every package Healthy=False; CLAUDE.md in
+# crossplane-configurations). Needs >= v0.1.18: older versions refuse the
+# harvester-vm v0.2.0 this cluster runs.
+#
+# prune: disabled -- removing the Configuration removes the XRD, and with it
+# every XVirtualMachine and its VM.
+apiVersion: pkg.crossplane.io/v1
+kind: Configuration
+metadata:
+  name: stuttgart-things-crossplane-configurations-virtual-machine
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  package: ghcr.io/stuttgart-things/crossplane-configurations/virtual-machine:v0.1.18
+---
+# Selected by XVirtualMachine.spec.environment = harvester. Exactly one match.
+apiVersion: apiextensions.crossplane.io/v1beta1
+kind: EnvironmentConfig
+metadata:
+  name: virtualmachine-harvester
+  labels:
+    virtual-machine.resources.stuttgart-things.com/environment: harvester
+data:
+  ansible:
+    crossplaneProviderConfig: in-cluster
+    ansibleWorkingImage: ghcr.io/stuttgart-things/sthings-ansible:14.0.0
+    playbooks:
+      - sthings.baseos.setup
+    varsFile:
+      - manage_filesystem+-false
+      - update_packages+-true
+      - ansible_become+-true
+      - ansible_become_method+-sudo
+      - vault_instances+-["https://openbao.platform.sthings.lab"]
+  harvester:
+    images:
+      ubuntu24:                                                  # alias for u26-dev
+        imageId: default/u26-dev-26.930.0720-r1
+        storageClassName: lh-18ae7033-6cff-4ee6-afbc-192de016aed0
+      # OLD IMAGE ON PURPOSE until ollama-gpu is taken over from crossplane-mgmt:
+      # its disk uses this image, and a PVC's storageClassName is immutable.
+      # The composition keeps image and class once the HarvesterVM exists here;
+      # after that raise this to the newest build.
+      sthings-u26:
+        imageId: default/sthings-u26-26.928.0903
+        storageClassName: lh-ed436c27-9813-4e94-bbcb-b9f56a6fb11e
+    providerConfigRef: harvester
+    namespace: vms                                               # on the HARVESTER cluster
+    networkName: default/vms
+    user: sthings
+    sshKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOoe/pqEulMLsJRxBqgbDtdOftsCHq9K2hU1Xr99FQZA sthings@sthings-air12"
+---
+# XVirtualMachine does not set HarvesterVM.spec.environmentConfig, so the XRD
+# default `default` applies and must match exactly one EnvironmentConfig.
+# harvestervm-sthings-lab (./environmentconfigs.yaml) has another label value.
+apiVersion: apiextensions.crossplane.io/v1beta1
+kind: EnvironmentConfig
+metadata:
+  name: harvestervm-defaults
+  labels:
+    harvester-vm.resources.stuttgart-things.com/environment: default
+data:
+  providerConfigRef: harvester
+  namespace: vms
+  networkName: default/vms
+  imageId: default/u26-dev-26.930.0720-r1
+  storageClassName: lh-18ae7033-6cff-4ee6-afbc-192de016aed0
