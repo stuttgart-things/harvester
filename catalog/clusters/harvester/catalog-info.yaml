@@ -18,6 +18,9 @@ metadata:
     - url: https://harvester.sthings.lab
       title: Harvester UI
       icon: dashboard
+    - url: https://kasten.harvester.sthings.lab
+      title: Kasten K10 (backup, token login)
+      icon: dashboard
     # Applied by hand, nothing syncs it (README.md there).
     - url: https://github.com/stuttgart-things/harvester/tree/main/clusters/harvester
       title: Objects applied by hand
