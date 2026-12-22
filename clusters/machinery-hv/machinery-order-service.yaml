@@ -59,7 +59,12 @@ spec:
       # = backstage-platform), .order.ownerKind/.ownerName (v0.29.0). CRDs
       # move with the same tag (ManagementCluster spec.platformUsage,
       # spec.usageValues; optional, the MC here keeps spec.usage).
-      MACHINERY_ORDER_SERVICE_VERSION: v0.29.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery-order-service
+      # v0.40.0 (harvester#982), as LabUL: approve/reject through the API and
+      # Backstage (v0.31.0+, teardowns v0.34.0+, selfApproval v0.35.0), order
+      # lifetime (v0.38.0), change an order (v0.39.0+). All off until the
+      # ManagementCluster sets them. CRDs come with the same tag, before
+      # machinery-order-service-config (dependsOn).
+      MACHINERY_ORDER_SERVICE_VERSION: v0.40.0 # datasource=docker depName=ghcr.io/stuttgart-things/machinery-order-service
       FLUX_SOURCE_API_VERSION: v1
       MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_CONFIGMAP: machinery-order-service-trust-bundle
       MACHINERY_ORDER_SERVICE_TRUST_BUNDLE_KEY: trust-bundle.pem

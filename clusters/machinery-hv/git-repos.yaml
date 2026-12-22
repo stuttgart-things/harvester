@@ -95,7 +95,9 @@ spec:
 # phase 3): + ManagedNamespace (flux#1170), for machinery-order-service's
 # namespace orders.
 #
-# DROP THIS (and the patch) once flux-infra/flux-apps reach >= v1.278.0.
+# v1.284.0 (harvester#982): + XVirtualMachine (flux#1223), for VM orders.
+#
+# DROP THIS (and the patch) once flux-infra/flux-apps reach >= v1.284.0.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -104,5 +106,5 @@ metadata:
 spec:
   interval: 10m0s
   ref:
-    tag: v1.278.0 # datasource=github-tags depName=stuttgart-things/flux
+    tag: v1.284.0 # datasource=github-tags depName=stuttgart-things/flux
   url: https://github.com/stuttgart-things/flux.git

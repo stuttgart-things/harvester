@@ -100,7 +100,7 @@ runs on the 0.7.4 one. stuttgart-things/flux#506 has the full history.
 ```
 clusters/machinery-hv/              flux-system syncs this -- only what kustomization.yaml lists
   kustomization.yaml                the Flux objects below, NOT the subdirectories
-  git-repos.yaml                    flux-infra / flux-apps @ v1.266.1, flux-machinery @ v1.278.0 (#927)
+  git-repos.yaml                    flux-infra / flux-apps @ v1.266.1, flux-machinery @ v1.284.0 (#982)
   infra-platform.yaml               cilium, cert-manager + OpenBao issuer, openebs, UIs
   cicd-platform.yaml                crossplane (profile machinery) + tekton
   fleet-state.yaml                  -> ./fleet-state   prune: true
