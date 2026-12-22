@@ -24,5 +24,3 @@ resources:
   - homerun2-visuals.yaml
   # Kasten K10 test target for Harvester, with a 20 GiB quota (harvester#980) -- see the file
   - kasten-harvester.yaml
-  # throwaway: first Harvester VM ordered here (harvester#979) -- see the file
-  - vm-test.yaml
