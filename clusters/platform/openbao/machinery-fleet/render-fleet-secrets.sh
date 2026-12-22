@@ -99,6 +99,8 @@ if [[ "$steps" == *M* ]]; then
   # A dedicated user, not the MinIO root account -- the permission set
   # crossplane-configurations storage/minio needs (examples/
   # crossplane-minio-policy.json): user/policy admin and s3:* on buckets.
+  # Plus Set/GetBucketQuota, for the quota Workspace in
+  # clusters/machinery-hv/xrs/kasten-harvester.yaml (harvester#980).
   #
   # Everything that touches the root account happens INSIDE the MinIO pod: the
   # Bitnami image keeps root's keys in MINIO_ROOT_{USER,PASSWORD}_FILE, mc is
@@ -119,7 +121,7 @@ if [[ "$steps" == *M* ]]; then
     read -r pw
     cat > /tmp/crossplane-admin.json <<EOF
 {"Version":"2012-10-17","Statement":[
- {"Effect":"Allow","Action":["admin:CreateUser","admin:DeleteUser","admin:ListUsers","admin:GetUser","admin:EnableUser","admin:DisableUser","admin:CreatePolicy","admin:DeletePolicy","admin:GetPolicy","admin:ListUserPolicies","admin:AttachUserOrGroupPolicy"]},
+ {"Effect":"Allow","Action":["admin:SetBucketQuota","admin:GetBucketQuota","admin:CreateUser","admin:DeleteUser","admin:ListUsers","admin:GetUser","admin:EnableUser","admin:DisableUser","admin:CreatePolicy","admin:DeletePolicy","admin:GetPolicy","admin:ListUserPolicies","admin:AttachUserOrGroupPolicy"]},
  {"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::*"]}]}
 EOF
     mc alias set cpx http://localhost:9000 "$(cat "$MINIO_ROOT_USER_FILE")" "$(cat "$MINIO_ROOT_PASSWORD_FILE")" >/dev/null
