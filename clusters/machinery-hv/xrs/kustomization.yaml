@@ -22,3 +22,5 @@ resources:
   - platform-minio-oidc-policies.yaml
   # pictures for the homerun2 radio, anonymous read (harvester#819) -- see the file
   - homerun2-visuals.yaml
+  # Kasten K10 test target for Harvester, with a 20 GiB quota (harvester#980) -- see the file
+  - kasten-harvester.yaml

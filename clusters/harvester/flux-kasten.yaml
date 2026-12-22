@@ -1,0 +1,107 @@
+---
+# The identity platform's Flux uses on this cluster to run Kasten K10
+# (harvester#980). Harvester has no Flux of its own; the HelmReleases and
+# Kustomizations in clusters/platform/apps/kasten.yaml reach it through
+# `spec.kubeConfig` with this ServiceAccount's token.
+#
+# Applied BY HAND on the Harvester cluster -- it is the bootstrap for Flux:
+#   kubectl --kubeconfig ~/.kube/harvester apply -f clusters/harvester/flux-kasten.yaml
+#
+# WHAT IT MAY DO, and why:
+#   kasten-io (RoleBinding to cluster-admin)  everything INSIDE that namespace:
+#       the chart's Deployments, PVCs, Secrets, Roles, the K10 Profile/Policies
+#   clusterroles, clusterrolebindings         the chart creates 12 and 10 of them
+#       `escalate`/`bind`: the API server lets nobody grant rights they do not
+#       hold themselves; the chart binds K10's own ServiceAccounts to cluster-admin
+#   apiservices                               K10's 5 aggregated APIs
+#   volumesnapshotclasses                     the class annotated for K10
+#   storageclasses (3 by name)                the block-export annotation
+#
+# NOT A SECURITY BOUNDARY. K10 itself needs cluster-admin, so whoever may
+# install it can get cluster-admin. What the scoping does buy: Flux cannot
+# touch VMs, volumes or Secrets outside kasten-io by accident, and this token
+# can be revoked alone (delete the token Secret below), unlike the admin
+# kubeconfig.
+#
+# The token goes, as a kubeconfig, into
+# clusters/platform/apps/kasten-harvester-kubeconfig.enc.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kasten-io
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux-kasten
+  namespace: kasten-io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-kasten
+  namespace: kasten-io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: flux-kasten
+    namespace: kasten-io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: flux-kasten
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    verbs: [get, list, watch, create, update, patch, delete, escalate, bind]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterrolebindings]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apiregistration.k8s.io]
+    resources: [apiservices]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [snapshot.storage.k8s.io]
+    resources: [volumesnapshotclasses]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # Read-only on the CRDs: Flux waits for K10's to exist.
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch]
+  # Annotate only, never create or delete: clusters/harvester/kasten/storageclasses.yaml.
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    resourceNames:
+      - lh-18ae7033-6cff-4ee6-afbc-192de016aed0
+      - lh-7f7c570a-a326-4232-b291-3f2a946aeadf
+      - lh-fdd94630-26a5-4a13-8eed-d905fb9ddfdd
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flux-kasten
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-kasten
+subjects:
+  - kind: ServiceAccount
+    name: flux-kasten
+    namespace: kasten-io
+---
+# Long-lived token, filled in by Kubernetes. Deleting it revokes the access.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: flux-kasten-token
+  namespace: kasten-io
+  annotations:
+    kubernetes.io/service-account.name: flux-kasten
+type: kubernetes.io/service-account-token
