@@ -14,6 +14,8 @@
 #       `escalate`/`bind`: the API server lets nobody grant rights they do not
 #       hold themselves; the chart binds K10's own ServiceAccounts to cluster-admin
 #   apiservices                               K10's 5 aggregated APIs
+#   default: Role/RoleBinding kasten-default  the chart puts these two there: K10 may
+#       `get` the Namespace `default`
 #   volumesnapshotclasses                     the class annotated for K10
 #   storageclasses (3 by name)                the block-export annotation
 #
@@ -90,6 +92,36 @@ metadata:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
+  name: flux-kasten
+subjects:
+  - kind: ServiceAccount
+    name: flux-kasten
+    namespace: kasten-io
+---
+# The chart's only objects outside kasten-io. `create` cannot be limited by name;
+# without `escalate` here it can still grant nothing flux-kasten does not hold.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: flux-kasten
+  namespace: default
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    resourceNames: [kasten-default]
+    verbs: [get, update, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-kasten
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
   name: flux-kasten
 subjects:
   - kind: ServiceAccount
