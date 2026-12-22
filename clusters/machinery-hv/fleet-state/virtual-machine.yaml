@@ -17,7 +17,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: ghcr.io/stuttgart-things/crossplane-configurations/virtual-machine:v0.1.18
+  package: ghcr.io/stuttgart-things/crossplane-configurations/virtual-machine:v0.1.19
 ---
 # Selected by XVirtualMachine.spec.environment = harvester. Exactly one match.
 apiVersion: apiextensions.crossplane.io/v1beta1
