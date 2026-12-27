@@ -133,7 +133,7 @@ $M -n default patch objects.kubernetes.m.crossplane.io talk-vm-vm --type=merge \
 **6. Failure**
 
 - [ ] Delete the Secret `machinery-hv-vm-pauser`, start a restore: the `preHook` must fail **and the restore must not touch the VM**. The docs do not promise that in so many words
-- [ ] Does `onFailure` run then? It needs the same Secret to start, so here it cannot report; K10 shows the failed action
+- [ ] Does `onFailure` run then, and write its Event? It works without the Secret
 - [ ] Break a restore after the pause (cancel it): the resources stay paused. The docs say hooks may or may not run after a cancel
 - [ ] Event visible: `$H -n vms get events --field-selector reason=KastenRestoreFailed`
 

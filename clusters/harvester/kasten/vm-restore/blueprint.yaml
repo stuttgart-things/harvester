@@ -38,6 +38,8 @@ actions:
               - name: machinery-hv
                 secret:
                   secretName: machinery-hv-vm-pauser # pragma: allowlist secret
+                  # Missing: `pause` fails at once, and `failed` can still report.
+                  optional: true
           command:
             - bash
             - -c
