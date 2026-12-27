@@ -1,0 +1,39 @@
+---
+name: Verify Claim Deletion
+
+# Gate on a delete-claim/<name> pull request, opened by machinery-order-service
+# (harvester#1007, after stuttgart-things' workflow of the same name): it
+# deletes exactly one order file and nothing else, and not something
+# hack/claim-deletion.py protects (ollama-gpu).
+#
+# Git only, on a GitHub-hosted runner. The original also asks the cluster
+# whether the object still exists; that needs the lab and the admin kubeconfig
+# before anyone approved, only to print a warning. delete-claim-xr.yaml finds
+# out after the merge.
+#
+# NO `paths` filter, so it can be a required check -- on any other pull request
+# the job is skipped, which counts as passed.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  Verify-Claim-Deletion:
+    if: startsWith(github.head_ref, 'delete-claim/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The change deletes exactly one order
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 hack/claim-deletion.py verify-pr --base "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" --head "$HEAD_SHA"

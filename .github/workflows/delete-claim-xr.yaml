@@ -1,0 +1,225 @@
+---
+name: Delete Claim XR
+
+# The object half of deleting an order, after its file is gone from main
+# (harvester#1007, after stuttgart-things' workflow of the same name).
+#
+# Runs ONLY for a merged pull request from a delete-claim/<name> branch of this
+# repository. Removing a file any other way deletes nothing.
+#
+#   1. Plan (GitHub-hosted, git only): which order the merge removed, read from
+#      the merge commit, not from the branch name
+#   2. Delete-XR (kvm, in the lab network): wait until Flux applied the merge --
+#      the other order is undone by the next reconcile -- compare the live
+#      object with the deleted file, then delete that one object
+#
+# WHAT IT CAN DELETE: one object whose order file this merge deleted from
+# clusters/machinery-hv/orders-xrs. Not the XRs in ../xrs. ollama-gpu is refused
+# three times: by name in hack/claim-deletion.py (before the merge, in Plan and
+# against the live object), by its directory, and in the delete step itself.
+#
+# workflow_dispatch retries a deletion that failed or never got the runner, by
+# PR number, with the same checks.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the merged delete-claim/* pull request to finish
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: delete-claim-xr-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+env:
+  SOPS_VERSION: "3.11.0"
+  KUBECTL_VERSION: "v1.35.3"
+
+jobs:
+  Plan:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.head_ref, 'delete-claim/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+      merge_sha: ${{ steps.pr.outputs.merge_sha }}
+      kind: ${{ steps.claim.outputs.kind }}
+      resource: ${{ steps.claim.outputs.resource }}
+      name: ${{ steps.claim.outputs.name }}
+      namespace: ${{ steps.claim.outputs.namespace }}
+      source_path: ${{ steps.claim.outputs.source_path }}
+      kubeconfig: ${{ steps.claim.outputs.kubeconfig }}
+      kustomization: ${{ steps.claim.outputs.kustomization }}
+    steps:
+      - name: Which pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          if ! jq -e --arg repo "$REPO" '.merged and .base.ref == "main"
+                and .head.repo.full_name == $repo
+                and (.head.ref | startswith("delete-claim/"))' "$RUNNER_TEMP/pr.json" >/dev/null; then
+            echo "::error::#$PR is not a merged delete-claim/* pull request of $REPO"
+            exit 1
+          fi
+          {
+            echo "number=$PR"
+            echo "merge_sha=$(jq -r .merge_commit_sha "$RUNNER_TEMP/pr.json")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Which order the merge removed
+        id: claim
+        env:
+          MERGE_SHA: ${{ steps.pr.outputs.merge_sha }}
+        run: |
+          set -euo pipefail
+          python3 hack/claim-deletion.py describe-removed --base "${MERGE_SHA}^1" --head "$MERGE_SHA" | tee -a "$GITHUB_OUTPUT"
+
+  Delete-XR:
+    needs: Plan
+    # The one self-hosted runner, in the lab network: machinery-hv's API server
+    # is only reachable from there. While it is off the job waits (GitHub gives
+    # up after 24 h, then retry with workflow_dispatch).
+    runs-on: kvm
+    # Holds SOPS_AGE_KEY, as for vms-bake.yml.
+    environment: harvester
+    timeout-minutes: 75
+    env:
+      MERGE_SHA: ${{ needs.Plan.outputs.merge_sha }}
+      KIND: ${{ needs.Plan.outputs.kind }}
+      RESOURCE: ${{ needs.Plan.outputs.resource }}
+      NAME: ${{ needs.Plan.outputs.name }}
+      NAMESPACE: ${{ needs.Plan.outputs.namespace }}
+      SOURCE_PATH: ${{ needs.Plan.outputs.source_path }}
+      KUSTOMIZATION: ${{ needs.Plan.outputs.kustomization }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install sops and kubectl
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/sops" \
+            "https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}/sops-v${SOPS_VERSION}.linux.amd64"
+          curl -fsSL -o "$RUNNER_TEMP/bin/kubectl" \
+            "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          chmod +x "$RUNNER_TEMP/bin/sops" "$RUNNER_TEMP/bin/kubectl"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Decrypt the management cluster's kubeconfig
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          ENCRYPTED: ${{ needs.Plan.outputs.kubeconfig }}
+        run: |
+          set -euo pipefail
+          # Cluster-admin, on a shared runner: readable by this user only.
+          umask 077
+          sops -d "$ENCRYPTED" > "$RUNNER_TEMP/claim.kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/claim.kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Flux has applied the merge
+        run: |
+          set -uo pipefail
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # Full resource names: machinery also serves
+          # gitrepositories.sops.stuttgart-things.com.
+          GITREPO=gitrepositories.source.toolkit.fluxcd.io
+          KS=kustomizations.kustomize.toolkit.fluxcd.io
+          kubectl -n flux-system annotate --overwrite "$GITREPO" flux-system "reconcile.fluxcd.io/requestedAt=$NOW"
+          kubectl -n flux-system annotate --overwrite "$KS" "$KUSTOMIZATION" "reconcile.fluxcd.io/requestedAt=$NOW"
+          # lastAppliedRevision is "<branch>@sha1:<sha>". Main may have moved on
+          # past the merge; any applied revision that contains it will do.
+          for _ in $(seq 1 60); do
+            REV=$(kubectl -n flux-system get "$KS" "$KUSTOMIZATION" -o jsonpath='{.status.lastAppliedRevision}')
+            SHA="${REV##*:}"
+            git fetch -q origin main
+            if [ -n "$SHA" ] && git cat-file -e "${SHA}^{commit}" 2>/dev/null \
+               && git merge-base --is-ancestor "$MERGE_SHA" "$SHA"; then
+              echo "applied: $REV"
+              exit 0
+            fi
+            echo "waiting for $KUSTOMIZATION to apply $MERGE_SHA (now: ${REV:-none})"
+            sleep 20
+          done
+          echo "::error::$KUSTOMIZATION did not apply $MERGE_SHA within 20 minutes; the object is NOT deleted"
+          exit 1
+
+      - name: Delete the object
+        run: |
+          set -euo pipefail
+          summary() {
+            {
+              echo "## Claim deletion"
+              echo ""
+              echo "| | |"
+              echo "|---|---|"
+              echo "| Object | \`$KIND $NAMESPACE/$NAME\` |"
+              echo "| File | \`$SOURCE_PATH\` (removed by #${{ needs.Plan.outputs.number }}) |"
+              echo "| Result | $1 |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          # On its own, not only in hack/claim-deletion.py: deleting this XR
+          # deletes the GPU VM and its disk.
+          if [ "$NAME" = "ollama-gpu" ]; then
+            echo "::error::ollama-gpu is protected; nothing deleted"
+            exit 1
+          fi
+          # A late retry: the order may be back in git under the same file name.
+          git fetch -q origin main
+          if git cat-file -e "origin/main:$SOURCE_PATH" 2>/dev/null; then
+            echo "::error::$SOURCE_PATH is on main again; nothing deleted"
+            exit 1
+          fi
+          kubectl get "$RESOURCE" "$NAME" -n "$NAMESPACE" --ignore-not-found -o json > "$RUNNER_TEMP/live.json"
+          if [ ! -s "$RUNNER_TEMP/live.json" ]; then
+            echo "$KIND $NAMESPACE/$NAME is already gone"
+            summary "was already gone"
+            exit 0
+          fi
+          python3 hack/claim-deletion.py verify-live --base "${MERGE_SHA}^1" --head "$MERGE_SHA" < "$RUNNER_TEMP/live.json"
+
+          # FOREGROUND (stuttgart-things#5063): the XR stays until everything it
+          # composed is gone, so a hanging VM or disk fails this step instead of
+          # leaving a green run behind.
+          if kubectl delete "$RESOURCE" "$NAME" -n "$NAMESPACE" --ignore-not-found \
+               --cascade=foreground --wait=true --timeout=45m; then
+            summary deleted
+            exit 0
+          fi
+          summary "**not gone after 45 minutes**, see the log"
+          echo "What the XR still composes:"
+          kubectl get "$RESOURCE" "$NAME" -n "$NAMESPACE" --ignore-not-found \
+            -o jsonpath='{range .spec.crossplane.resourceRefs[*]}{.apiVersion}{" "}{.kind}{" "}{.name}{"\n"}{end}' || true
+          exit 1
+
+      - name: Remove the kubeconfig
+        if: always()
+        run: rm -f "$RUNNER_TEMP/claim.kubeconfig" "$RUNNER_TEMP/live.json"

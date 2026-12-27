@@ -1,0 +1,35 @@
+---
+name: Verify Claim Change
+
+# Gate on a change-claim/<name> pull request, opened by machinery-order-service
+# (harvester#1007, after stuttgart-things' workflow of the same name): it
+# changes one order file, and only the fields hack/claim-change.py allows for
+# its kind (today: a VM's size, upwards).
+#
+# Git only, on a GitHub-hosted runner: it needs no lab. NO `paths` filter, so it
+# can be a required check -- on any other pull request the job is skipped, which
+# counts as passed.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  Verify-Claim-Change:
+    if: startsWith(github.head_ref, 'change-claim/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The change touches only what may change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 hack/claim-change.py verify-pr --base "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" --head "$HEAD_SHA"
