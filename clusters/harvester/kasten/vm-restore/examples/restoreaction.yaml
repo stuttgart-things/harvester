@@ -1,0 +1,35 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872). Restores ONE VM in place, with the
+# hooks of ../blueprint.yaml. Replace both placeholders, then:
+#   kubectl --kubeconfig ~/.kube/harvester create -f clusters/harvester/kasten/vm-restore/examples/restoreaction.yaml
+#
+# Restore points of the VM. Whether one is the S3 export or the local snapshot
+# shows in the dashboard; the API docs name no label for it:
+#   kubectl --kubeconfig ~/.kube/harvester -n vms get restorepoints.apps.kio.kasten.io \
+#     -l k10.kasten.io/appType=virtualMachine,k10.kasten.io/appName=talk-vm
+apiVersion: actions.kio.kasten.io/v1alpha1
+kind: RestoreAction
+metadata:
+  generateName: restore-talk-vm-
+  namespace: vms
+spec:
+  subject:
+    apiVersion: apps.kio.kasten.io/v1alpha1
+    kind: RestorePoint
+    name: REPLACE-restore-point-of-talk-vm
+    namespace: vms
+  targetNamespace: vms
+  # K10 drops the MAC by default; the DHCP lease and with it the VM's address
+  # hang on it. The VM docs name this field, the API reference does not list it:
+  # check with `kubectl explain restoreactions.spec`.
+  preserveVMMacAddresses: true
+  hooks:
+    preHook:
+      blueprint: vm-restore-pause
+      actionName: pause
+    onSuccess:
+      blueprint: vm-restore-pause
+      actionName: resume
+    onFailure:
+      blueprint: vm-restore-pause
+      actionName: failed

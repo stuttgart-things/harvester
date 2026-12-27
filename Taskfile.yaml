@@ -9,3 +9,37 @@ tasks:
     desc: Regenerate the Backstage catalog index + stamp packer provenance
     cmds:
       - ./.backstage/catalog-index.sh all
+
+  # UNTESTED DRAFT (stuttgart-things#5872). The reserve for the Kasten Blueprint,
+  # with admin kubeconfigs from ~/.kube: clusters/harvester/kasten/vm-restore/README.md
+  kasten:vm-status:
+    desc: "Show the seven Crossplane resources of one VM (VM=<name>)"
+    requires: {vars: [VM]}
+    env: &kasten-env
+      MACHINERY_KUBECONFIG: '{{.MACHINERY_KUBECONFIG | default (printf "%s/.kube/machinery-hv" .HOME)}}'
+      HARVESTER_KUBECONFIG: '{{.HARVESTER_KUBECONFIG | default (printf "%s/.kube/harvester" .HOME)}}'
+    cmds:
+      - clusters/harvester/kasten/vm-restore/vm-pause.sh status {{shellQuote .VM}}
+
+  kasten:vm-pause:
+    desc: "UNTESTED: pause Crossplane for one VM (VM=<name>)"
+    requires: {vars: [VM]}
+    env: *kasten-env
+    cmds:
+      - clusters/harvester/kasten/vm-restore/vm-pause.sh pause {{shellQuote .VM}}
+
+  kasten:vm-resume:
+    desc: "UNTESTED: release the pause of one VM (VM=<name>)"
+    requires: {vars: [VM]}
+    prompt: "Is VM {{.VM}} complete on Harvester? Crossplane writes to it again."
+    env: *kasten-env
+    cmds:
+      - clusters/harvester/kasten/vm-restore/vm-pause.sh resume {{shellQuote .VM}}
+
+  kasten:vm-restore:
+    desc: "UNTESTED: pause, restore and release one VM (VM=<name> RESTORE_POINT=<name>)"
+    requires: {vars: [VM, RESTORE_POINT]}
+    prompt: "Overwrite VM {{.VM}} on Harvester with restore point {{.RESTORE_POINT}}?"
+    env: *kasten-env
+    cmds:
+      - clusters/harvester/kasten/vm-restore/vm-restore.sh {{shellQuote .VM}} {{shellQuote .RESTORE_POINT}}

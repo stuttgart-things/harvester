@@ -1,0 +1,9 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872). Referenced from nowhere; by hand, on
+# the MACHINERY-HV cluster, after replacing `talk-vm`:
+#   kubectl --kubeconfig ~/.kube/machinery-hv apply -k clusters/harvester/kasten/vm-restore/machinery-hv
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - admission-policy.yaml
+  - access.yaml

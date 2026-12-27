@@ -1,0 +1,53 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872), see ../README.md.
+#
+# The hook's identity on MACHINERY-HV. `talk-vm` is a placeholder: put in the
+# VM's name here AND in admission-policy.yaml.
+#
+# RBAC cannot say "annotations only", and `patch` on an Object means writing
+# anything to Harvester with Crossplane's credential. admission-policy.yaml
+# closes that gap. NEVER APPLY THIS FILE WITHOUT IT.
+#
+# There is no token Secret here on purpose; the README creates a short-lived one.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kasten-vm-pauser
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kasten-vm-pauser
+  namespace: kasten-vm-pauser
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kasten-vm-pauser
+  namespace: default # where the XRs are
+rules:
+  # All four carry the VM's name.
+  - apiGroups: [resources.stuttgart-things.com]
+    resources: [xvirtualmachines, harvestervms, volumeclaims, cloudinits]
+    resourceNames: [talk-vm]
+    verbs: [get, patch]
+  # No resourceNames: two of the three Objects have generated names. No `list`
+  # either, because an Object can hold cloud-init user data in clear text.
+  - apiGroups: [kubernetes.m.crossplane.io]
+    resources: [objects]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kasten-vm-pauser
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kasten-vm-pauser
+subjects:
+  - kind: ServiceAccount
+    name: kasten-vm-pauser
+    namespace: kasten-vm-pauser
