@@ -38,3 +38,8 @@ spec:
     # The name Harvester's pcidevices-controller gave the device in this VM.
     - name: harvester-000001000
       deviceName: nvidia.com/2d04
+  # Not in the Kasten policy `ordered-vms`: the disk has 256 GiB, the test
+  # target a quota of 20 GiB. Needs virtual-machine >= v0.1.20 and harvester-vm >=
+  # v0.2.3; with an older XRD the API server refuses the unknown field.
+  backup:
+    enabled: false

@@ -1,0 +1,41 @@
+---
+# Every VM ordered through the harvester-vm Configuration (>= v0.2.3): it sets
+# stuttgart-things.com/backup on the VM, "true" unless the order says
+# `backup.enabled: false` (crossplane-configurations#615).
+#
+# Selects VMs by label inside ONE namespace: virtualMachineNamespace needs
+# matchLabels beside it, and no other selector type may be mixed in. K10
+# evaluates it on every run, so a new VM is picked up without a change here.
+# https://docs.kasten.io/9.0.0/api/policies
+#
+# ollama-gpu is out: `backup.enabled: false` in
+# ../../../machinery-hv/xrs/ollama-gpu.yaml. Its disk has 256 GiB, the target
+# bucket a quota of 20 GiB.
+#
+# On demand only, like kasten-test: the target is for tests, not a real backup.
+apiVersion: config.kio.kasten.io/v1alpha1
+kind: Policy
+metadata:
+  name: ordered-vms
+  namespace: kasten-io
+spec:
+  comment: "Ordered VMs by label, on demand. TEST TARGET, not a real backup (harvester#980)"
+  frequency: "@onDemand"
+  actions:
+    - action: backup
+    - action: export
+      exportParameters:
+        frequency: "@onDemand"
+        profile:
+          name: platform-minio-test
+          namespace: kasten-io
+        exportData:
+          enabled: true
+  selector:
+    matchExpressions:
+      - key: k10.kasten.io/virtualMachineNamespace
+        operator: In
+        values:
+          - vms
+    matchLabels:
+      stuttgart-things.com/backup: "true"
