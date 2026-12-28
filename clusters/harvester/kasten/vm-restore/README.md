@@ -60,8 +60,8 @@ Secret in `kasten-io` on Harvester.
 
 ## Setup
 
-Replace `talk-vm` in `machinery-hv/access.yaml`, `machinery-hv/admission-policy.yaml`
-and `examples/restoreaction.yaml`. The policy comes first.
+Replace `talk-vm` in `machinery-hv/access.yaml` and
+`machinery-hv/admission-policy.yaml`. The policy comes first.
 
 ```bash
 cd clusters/harvester/kasten/vm-restore
@@ -92,7 +92,7 @@ Use a throwaway VM ordered through machinery-hv, with a backup and an export.
 **1. Look, change nothing**
 
 - [ ] `$H explain restoreactions.spec --api-version=actions.kio.kasten.io/v1alpha1`: are `hooks` and `preserveVMMacAddresses` there?
-- [ ] `$H -n vms get restorepoints.apps.kio.kasten.io --show-labels`: `appType=virtualMachine` and `appName=<vm>` on the exported one too?
+- [ ] `$H -n vms get restorepoints.apps.kio.kasten.io --show-labels`: `appType=virtualMachine` and `appName=<vm>` on the exported one too? Does only that one carry `exportProfile`?
 - [ ] `task kasten:vm-status VM=<vm>` shows seven resources, `pause=free`
 
 **2. Rights** (`--dry-run=server` goes through RBAC and the policy)
@@ -125,7 +125,14 @@ $M -n default patch objects.kubernetes.m.crossplane.io talk-vm-vm --type=merge \
 
 **5. The hooks**
 
-- [ ] `$H create -f examples/restoreaction.yaml`
+- [ ] Start the restore; `envsubst` fills in the two variables:
+
+```bash
+export VM=<vm> RESTORE_POINT=<name>
+envsubst < examples/restoreaction.yaml | $H create -f -
+$H -n vms get restoreactions.actions.kio.kasten.io -w      # -> Complete
+```
+
 - [ ] Hook pod runs as `kasten-vm-pauser`, starts with both volumes (the docs show no volumes in a Blueprint's `podOverride`), and reaches machinery-hv
 - [ ] `pause` finds the VM: is the restore `Pending` or `Running` at that moment, in `onSuccess` too?
 - [ ] Same checks as in 4
@@ -152,6 +159,25 @@ namespace is used when none is selected. The pages on
 - [ ] Leave the hook's resource unselected, and turn on **Preserve VM MAC Addresses**
 
 If not, `examples/restoreaction.yaml` is the way, and the dashboard shows its progress.
+
+## Compared with the tested Blueprints
+
+`postgres-blueprint` and `vault-raft-blueprint` in
+[platform-engineering-showcase/kasten](https://github.com/stuttgart-things/platform-engineering-showcase/tree/main/kasten)
+ran on K10 9.0.12. They back up and restore data; none of them is a hook, so they
+do not prove that hooks work.
+
+| | There | Here |
+|---|---|---|
+| Layout | numbered files, one cluster | no numbers: two clusters, two directories |
+| Name | `<what>-bp` in `kasten-io`, camelCase phases | same |
+| Selected by | annotation on the workload | `hooks` in the RestoreAction |
+| Function | `MultiContainerRun`, `KubeTask` for `delete` | `KubeTask`: no data to stream |
+| Image | `.Options.kanisterImage`, else `kanister-tools` | `alpine/k8s`: `kanister-tools` has no `kubectl` and no `jq` |
+| ServiceAccount | none set | `kasten-vm-pauser`, so the pod is not cluster-admin |
+| `podOverride` | none | needed for the ServiceAccount, the script and the kubeconfig. Kanister 0.120.0 merges it into the pod by container name (read in its source, not tested) |
+| Errors | `bash -o errexit -o pipefail -c`, `until` loops without a limit | same flags, but every wait ends after `TIMEOUT`; plus `onFailure` |
+| RestoreAction | `${RESTORE_POINT}` through `envsubst` | same, plus `${VM}` |
 
 ## Known limits
 

@@ -9,10 +9,15 @@
 # the VM's name from the running restore and aborts when it is not unique.
 # Leave the hook's resource on the namespace in the dashboard: with another one
 # `.Namespace` is empty, and the hook fails.
+#
+# Compared with the tested Blueprints in platform-engineering-showcase/kasten
+# (postgres-blueprint, vault-raft-blueprint): same naming (`-bp`) and shell
+# flags. Different on purpose: the image (their kanister-tools has no kubectl
+# and no jq), the ServiceAccount and the podOverride; see README.md.
 apiVersion: cr.kanister.io/v1alpha1
 kind: Blueprint
 metadata:
-  name: vm-restore-pause
+  name: vm-restore-pause-bp
   namespace: kasten-io
 actions:
   pause:
@@ -42,6 +47,10 @@ actions:
                   optional: true
           command:
             - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
             - -c
             - |
               export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig
@@ -58,6 +67,10 @@ actions:
           podOverride: *pod
           command:
             - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
             - -c
             - |
               export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig
@@ -74,6 +87,10 @@ actions:
           podOverride: *pod
           command:
             - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
             - -c
             - |
               export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig

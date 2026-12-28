@@ -1,22 +1,26 @@
 ---
 # UNTESTED DRAFT (stuttgart-things#5872). Restores ONE VM in place, with the
-# hooks of ../blueprint.yaml. Replace both placeholders, then:
-#   kubectl --kubeconfig ~/.kube/harvester create -f clusters/harvester/kasten/vm-restore/examples/restoreaction.yaml
+# hooks of ../blueprint.yaml. Both variables must be set:
+#   export VM=... RESTORE_POINT=...
+#   envsubst < clusters/harvester/kasten/vm-restore/examples/restoreaction.yaml |
+#     kubectl --kubeconfig ~/.kube/harvester create -f -
 #
-# Restore points of the VM. Whether one is the S3 export or the local snapshot
-# shows in the dashboard; the API docs name no label for it:
+# Restore points of the VM. An exported one carries the label exportProfile, a
+# local one does not. Seen on namespace restore points (K10 9.0.12,
+# platform-engineering-showcase/kasten); for VM restore points untested:
 #   kubectl --kubeconfig ~/.kube/harvester -n vms get restorepoints.apps.kio.kasten.io \
-#     -l k10.kasten.io/appType=virtualMachine,k10.kasten.io/appName=talk-vm
+#     -l "k10.kasten.io/appType=virtualMachine,k10.kasten.io/appName=$VM" \
+#     --sort-by=.metadata.creationTimestamp -L k10.kasten.io/exportProfile
 apiVersion: actions.kio.kasten.io/v1alpha1
 kind: RestoreAction
 metadata:
-  generateName: restore-talk-vm-
+  generateName: restore-${VM}-
   namespace: vms
 spec:
   subject:
     apiVersion: apps.kio.kasten.io/v1alpha1
     kind: RestorePoint
-    name: REPLACE-restore-point-of-talk-vm
+    name: ${RESTORE_POINT}
     namespace: vms
   targetNamespace: vms
   # K10 drops the MAC by default; the DHCP lease and with it the VM's address
@@ -25,11 +29,11 @@ spec:
   preserveVMMacAddresses: true
   hooks:
     preHook:
-      blueprint: vm-restore-pause
+      blueprint: vm-restore-pause-bp
       actionName: pause
     onSuccess:
-      blueprint: vm-restore-pause
+      blueprint: vm-restore-pause-bp
       actionName: resume
     onFailure:
-      blueprint: vm-restore-pause
+      blueprint: vm-restore-pause-bp
       actionName: failed
