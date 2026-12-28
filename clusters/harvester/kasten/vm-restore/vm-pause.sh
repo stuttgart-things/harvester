@@ -132,7 +132,8 @@ tree() {
     done
   done
   kinds="$(sort <<<"${kinds%$'\n'}" | paste -sd, -)"
-  # A second disk (crossplane-configurations#615) stops here on purpose.
+  # A second disk that Crossplane creates stops here on purpose. `extraDisks`
+  # (crossplane-configurations#618) only attaches PVCs and adds no Object.
   [ "$kinds" = PersistentVolumeClaim,Secret,VirtualMachine ] ||
     die "writing Objects of $vm: '$kinds', expected one PersistentVolumeClaim, one Secret, one VirtualMachine"
   echo "$out"

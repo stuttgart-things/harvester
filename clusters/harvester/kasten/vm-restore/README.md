@@ -182,8 +182,10 @@ do not prove that hooks work.
 ## Known limits
 
 - **machinery-hv cannot be restored this way.** It is itself a VM on Harvester.
-- **A VM with a data disk aborts** until the script knows more than one
-  VolumeClaim (crossplane-configurations#615).
+- **A second VolumeClaim aborts.** The `extraDisks` of
+  crossplane-configurations#618 (open) are existing PVCs that Crossplane only
+  attaches, so such a VM still has its seven resources. Untested; the restore
+  may bring back those PVCs too.
 - **Restoring several VMs at once aborts.** One after the other.
 - `onFailure` writes an Event and a log, no message to homerun2.
 - **Alternative since K10 9.0.10:** a BlueprintBinding with `restorePrehook` and
