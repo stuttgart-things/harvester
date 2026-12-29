@@ -46,12 +46,15 @@ PLANES = {
     },
 }
 # Deletable kinds -> kubectl resource: allowedKinds of the ManagementCluster
-# without ClusterStack, whose teardown takes two steps (xrs/README.md).
+# without ClusterStack, whose teardown takes two steps (xrs/README.md). MicroVM
+# (crossplane-configurations#616) is listed ahead of being orderable here: the
+# cluster has no such kind and no allowedKinds entry yet.
 API_VERSION = "resources.stuttgart-things.com/v1alpha1"
 KINDS = {
     "XVirtualMachine": "xvirtualmachines.resources.stuttgart-things.com",
     "ManagedNamespace": "managednamespaces.resources.stuttgart-things.com",
     "AnsibleRun": "ansibleruns.resources.stuttgart-things.com",
+    "MicroVM": "microvms.resources.stuttgart-things.com",
 }
 # Never deleted or changed through a pull request, whatever the kind.
 # ollama-gpu: deleting its XR deletes the GPU VM and its disk. An order of that

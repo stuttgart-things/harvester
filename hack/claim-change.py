@@ -35,8 +35,9 @@ def check_size(old, new):
 
 # Per kind: changeable field -> check(old, new). Every other field is refused:
 # name, os or environment would rebuild the VM or do nothing. A new changeable
-# kind (e.g. the micro-VM's egress, stuttgart-things#5874) gets its entry here
-# and, to be deletable, in KINDS of claim-deletion.py.
+# kind gets its entry here and, to be deletable, in KINDS of claim-deletion.py.
+# MicroVM is deletable only: changing its egress (spec.allowedHosts) needs the
+# host name checks of stuttgart-things hack/claim-change.py first.
 CHANGEABLE = {
     "XVirtualMachine": {("spec", "size"): check_size},
 }

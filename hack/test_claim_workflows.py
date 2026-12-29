@@ -117,6 +117,22 @@ class Deletion(Base):
         self.delete(*claim("dev-ns", kind="ManagedNamespace", spec="  name: dev-ns\n  providerConfigRef: in-cluster\n"))
         self.assertEqual(self.script("claim-deletion.py", "verify-pr")[0], 0)
 
+    MICRO_VM = "  size: S\n  clusterName: demo\n  owner: user:default/jdoe\n  environmentConfig: harvester\n"
+
+    def test_micro_vm(self):
+        self.delete(*claim("dev-micro", kind="MicroVM", spec=self.MICRO_VM))
+        self.assertEqual(self.script("claim-deletion.py", "verify-pr")[0], 0)
+        rc, out = self.script("claim-deletion.py", "describe-removed")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("resource=microvms.resources.stuttgart-things.com\n", out)
+        run = lambda obj: self.script("claim-deletion.py", "verify-live", obj)
+        self.assertEqual(run(self.live("dev-micro", kind="MicroVM", spec=self.MICRO_VM))[0], 0)
+        self.refused(run(self.live("dev-micro")), "the file held")
+
+    def test_ollama_gpu_as_micro_vm(self):
+        self.delete(*claim("ollama-gpu", kind="MicroVM", spec=self.MICRO_VM))
+        self.both_refuse("is protected")
+
     def test_clusterstack(self):
         self.delete(*claim("dev-stack", kind="ClusterStack"))
         self.both_refuse("is not handled here")
@@ -222,6 +238,10 @@ class Change(Base):
     def test_kind_without_changes(self):
         path, t = claim("dev-ns", kind="ManagedNamespace", spec="  name: dev-ns\n")
         self.refused(self.change(t, t + "  labels: {a: b}\n", path), "cannot be changed this way")
+
+    def test_micro_vm(self):
+        path, t = claim("dev-micro", kind="MicroVM", spec=Deletion.MICRO_VM)
+        self.refused(self.change(t, t + "  allowedHosts: [github.com]\n", path), "cannot be changed this way")
 
     def test_second_file(self):
         path, t = claim()
