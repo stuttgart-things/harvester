@@ -6,7 +6,8 @@
 # path, so a dependent can never add a second CR for the same source (duplicate
 # lock node -> every package Healthy=False; CLAUDE.md in
 # crossplane-configurations). Needs >= v0.1.18: older versions refuse the
-# harvester-vm v0.2.0 this cluster runs.
+# harvester-vm v0.2.x this cluster runs. spec.backup and spec.extraDisks need
+# >= v0.1.20, and harvester-vm >= v0.2.3 (../cicd-platform.yaml).
 #
 # prune: disabled -- removing the Configuration removes the XRD, and with it
 # every XVirtualMachine and its VM.
@@ -17,7 +18,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: ghcr.io/stuttgart-things/crossplane-configurations/virtual-machine:v0.1.19
+  package: ghcr.io/stuttgart-things/crossplane-configurations/virtual-machine:v0.1.20
 ---
 # XVirtualMachine does not set HarvesterVM.spec.environmentConfig, so the XRD
 # default `default` applies and must match exactly one EnvironmentConfig.
