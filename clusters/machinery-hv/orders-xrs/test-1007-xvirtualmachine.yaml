@@ -15,7 +15,7 @@ metadata:
   name: test-1007
   namespace: default
 spec:
-  size: medium
+  size: large
   provider: harvester
   environment: harvester
   os: ubuntu24
