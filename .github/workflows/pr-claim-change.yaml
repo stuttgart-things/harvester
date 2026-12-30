@@ -11,7 +11,7 @@ name: Verify Claim Change
 # counts as passed.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, claude/project-thread-j2xpqy]
 
 permissions:
   contents: read
