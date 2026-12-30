@@ -73,18 +73,10 @@ data:
   ansibleWorkingImage: ghcr.io/stuttgart-things/sthings-ansible:14.0.0
   # ./secrets/ansible-credentials.enc.yaml, keys ANSIBLE_USER / ANSIBLE_PASSWORD.
   ansibleCredentialsSecretName: ansible-credentials # pragma: allowlist secret
+  # Only what the working image lacks. It already has community.*, ansible.*
+  # and kubernetes.core, so nothing is installed from Galaxy.
   ansibleExtraCollections:
-    - community.crypto:3.2.1
-    - community.general:13.0.1
-    - ansible.posix:2.2.0
-    - kubernetes.core:6.4.0
-    - community.docker:5.2.1
-    - community.vmware:6.2.0
-    - awx.awx:24.6.1
-    - community.hashi_vault:7.1.0
-    - ansible.netcommon:8.5.2
     - https://github.com/stuttgart-things/ansible/releases/download/sthings-baseos-26.918.1299/sthings-baseos-26.918.1299.tar.gz
-    - https://github.com/stuttgart-things/ansible/releases/download/sthings-awx-26.729.1166/sthings-awx-26.729.1166.tar.gz
     - https://github.com/stuttgart-things/ansible/releases/download/sthings-rke-26.917.1297/sthings-rke-26.917.1297.tar.gz
     - https://github.com/stuttgart-things/ansible/releases/download/sthings-container-26.917.1297/sthings-container-26.917.1297.tar.gz
 ---
