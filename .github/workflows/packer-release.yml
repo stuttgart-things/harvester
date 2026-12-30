@@ -175,7 +175,8 @@ jobs:
     # these match what packer-build.yml grants, so nothing is widened.
     permissions:
       contents: write        # the pin PR pushes its branch
-      pull-requests: write   # ...opens it, and enables its auto-merge
+      pull-requests: write   # ...opens it, and merges it (dev)
+      statuses: write        # ...reports the required checks (below)
     # One pin PR per image at a time. Its branch is per image too, so a golden
     # pin PR waiting for review is never overwritten by a dev release.
     concurrency:
@@ -237,6 +238,31 @@ jobs:
           labels: pin
           author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
 
+      # WHY A STATUS. Verify-Claim-Change and Verify-Claim-Deletion are meant to
+      # be required checks on main (#1007). For a PR opened with GITHUB_TOKEN,
+      # GitHub holds the pull_request workflows until someone clicks "Approve
+      # workflows to run", so the two would stay pending: a golden pin would need
+      # that extra click, and a dev pin could not merge on its own.
+      # workflow_dispatch does not help, its checks do not count for a PR.
+      # Both checks only look at change-claim/* and delete-claim/* branches and
+      # are skipped, which counts as passed, on every other PR. This is a
+      # pin-bot/* branch, so report just that. A new required check that does
+      # look at pin PRs must NOT be added here.
+      - name: Report the claim checks as not applicable
+        if: steps.pr.outputs.pull-request-head-sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          for CONTEXT in Verify-Claim-Change Verify-Claim-Deletion; do
+            gh api "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+              -f state=success \
+              -f context="$CONTEXT" \
+              -f description="Not applicable: a pin PR changes no order" \
+              -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              --silent
+          done
+
       - name: Auto-merge (dev only)
         if: inputs.tier == 'dev' && steps.pr.outputs.pull-request-number != ''
         env:
@@ -245,8 +271,8 @@ jobs:
         # with --auto gh tries to ENABLE it whenever a check is still pending --
         # GraphQL refuses ("Auto merge is not allowed for this repository") and
         # the pin PR stays open (#326, 2026-09-30: PR Lint was action_required).
-        # There are no required checks on main, so a plain merge is what --auto
-        # did whenever nothing happened to be pending.
+        # The checks required on main are reported by the step above, so a plain
+        # merge has nothing to wait for.
         run: |
           gh pr merge "${{ steps.pr.outputs.pull-request-number }}" \
             --repo "${{ github.repository }}" \

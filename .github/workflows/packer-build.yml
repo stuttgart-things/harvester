@@ -211,6 +211,7 @@ jobs:
     permissions:
       contents: write        # the pin PR pushes its branch
       pull-requests: write   # ...and opens it
+      statuses: write        # ...and reports the required checks on it
     uses: ./.github/workflows/packer-release.yml
     with:
       tier: golden
@@ -235,6 +236,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      statuses: write
     uses: ./.github/workflows/packer-release.yml
     with:
       tier: dev
