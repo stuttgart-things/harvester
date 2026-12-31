@@ -151,13 +151,13 @@ export VAULT_TOKEN="${VAULT_TOKEN:-}"
 umask 077
 printf 'LED_API_TOKEN=%s\nVAULT_TOKEN=%s\nREDIS_PASSWORD=%s\n' "$LED_API_TOKEN" "$VAULT_TOKEN" "$REDIS_PASSWORD" > ansible.env
 
-dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+dagger -m github.com/stuttgart-things/dagger/ansible@v1.0.0 call execute \
   --src . \
   --requirements requirements.yml \
   --inventory inventory.ini \
   --playbooks sthings.container.homerun2_led_catcher_pi \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --env-secrets file:ansible.env \
   --parameters "ansible_become_password='{{ lookup(\"env\", \"ANSIBLE_PASSWORD\") }}' \
 led_api_token='{{ lookup(\"env\", \"LED_API_TOKEN\") }}' \

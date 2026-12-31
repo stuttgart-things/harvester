@@ -12,10 +12,10 @@
 # (blueprints#212-#216; bundle module claim-flux-kustomizations 0.5.0, kcl#338).
 # Every AppProfile comes from the flux catalog in flux-repo (flux#634, #635):
 #
-#   dagger call -m github.com/stuttgart-things/blueprints/flux@v3.10.0 \
+#   dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
 #     render-cluster-apps \
 #     --cluster-apps clusters/edge/cluster-apps.yaml \
-#     --master-age-key env:SOPS_AGE_KEY \
+#     --master-age-key env://SOPS_AGE_KEY \
 #     --escrow-recipients age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm \
 #     --sops-ref-dir . \
 #     --existing-secrets clusters/edge/cluster-secrets \

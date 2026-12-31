@@ -234,14 +234,14 @@ nano ~/.$CLUSTER.pass
 # 2. k3s + Cilium; --export-paths copies the fetched kubeconfig out of the
 #    container (by file name), `export --path` writes it to the host
 export SSH_USER=sthings
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/vm@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   execute-ansible-with-export \
   --src ./clusters/$CLUSTER/k3s \
   --playbooks sthings.rke.k3s_cluster \
   --inventory ./clusters/$CLUSTER/k3s/inventory.ini \
   --parameters-file ./clusters/$CLUSTER/k3s/k3s-vars.yaml \
   --requirements ./clusters/$CLUSTER/k3s/requirements.yaml \
-  --ssh-user env:SSH_USER \
+  --ssh-user env://SSH_USER \
   --ssh-password file:$HOME/.$CLUSTER.pass \
   --export-paths /tmp/kubeconfig-$CLUSTER.yaml \
   export --path /tmp/$CLUSTER-k3s 2>&1 | tee /tmp/k3s-$CLUSTER.log
@@ -362,12 +362,12 @@ ANSIBLE_BECOME_ASK_PASS=False ~/ansible-venv/bin/ansible-playbook \
   sthings.container.tools -e @clusters/$CLUSTER/k3s/tools.yaml
 
 # Deployment option 2: Dagger -- one command, no inventory file
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/vm@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   execute-ansible \
   --hosts $NODE_IP \
   --playbooks sthings.container.tools \
   --parameters-file ./clusters/$CLUSTER/k3s/tools.yaml \
-  --ssh-user env:SSH_USER \
+  --ssh-user env://SSH_USER \
   --ssh-password file:$HOME/.$CLUSTER.pass \
   --progress plain
 ```

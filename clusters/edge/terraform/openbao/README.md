@@ -36,7 +36,7 @@ sops -d --extract '["stringData"]["OPENBAO_TERRAFORM_PASSWORD"]' secrets/edge/ap
   | jq -Rs '{openbao_password: rtrimstr("\n")}' > /tmp/edge-openbao.tfvars.json
 printf 'nameserver 10.100.136.115\nnameserver 10.100.101.5\n' > /tmp/edge-resolv.conf
 ENV=lab   # or box: env/<ENV>.auto.tfvars.json -- address, ACME domains, DNS resolver
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v0.136.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v1.0.0 \
   execute --terraform-dir clusters/edge/terraform/openbao --operation apply --refuse-destroy \
   --extra-files clusters/edge/edge-root-ca.crt,clusters/edge/terraform/openbao/env/$ENV.auto.tfvars.json \
   --secret-json-variables file:///tmp/edge-openbao.tfvars.json \

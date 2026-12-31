@@ -25,8 +25,8 @@ history if they are ever wanted.
 Decrypt a SOPS/AGE-encrypted kubeconfig from this directory:
 
 ```bash
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.85.0 decrypt \
-  --age-key env:SOPS_AGE_KEY \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key env://SOPS_AGE_KEY \
   --encrypted-file ../secrets/homerun2-dev.yaml \
   export --path=/home/sthings/.kube/homerun2-dev
 ```

@@ -38,7 +38,7 @@ on:
         default: false
 
 env:
-  DAGGER_VERSION: "0.21.8"
+  DAGGER_VERSION: "1.0.0"
   SOPS_VERSION: "3.11.0"
   KUBECTL_VERSION: "v1.35.3"
 
@@ -54,8 +54,11 @@ jobs:
       - name: Install dagger, sops and kubectl
         run: |
           set -euo pipefail
+          # Only for this job: other jobs on this runner use their own version.
           curl -fsSL https://dl.dagger.io/dagger/install.sh \
-            | BIN_DIR=/usr/local/bin DAGGER_VERSION="${DAGGER_VERSION}" sh
+            | BIN_DIR="${RUNNER_TEMP}/bin" DAGGER_VERSION="${DAGGER_VERSION}" sh
+          echo "${RUNNER_TEMP}/bin" >> "$GITHUB_PATH"
+          export PATH="${RUNNER_TEMP}/bin:${PATH}"
           curl -fsSL -o /tmp/sops \
             "https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}/sops-v${SOPS_VERSION}.linux.amd64"
           sudo install -m 0755 /tmp/sops /usr/local/bin/sops && rm -f /tmp/sops
@@ -130,8 +133,8 @@ jobs:
           # files. It exports 0644 -- on a shared self-hosted runner that is a
           # cluster-admin credential readable by every other job, so tighten it
           # before anything else happens.
-          dagger call -m github.com/stuttgart-things/dagger/sops@v0.82.1 decrypt \
-            --age-key env:SOPS_AGE_KEY \
+          dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+            --age-key env://SOPS_AGE_KEY \
             --encrypted-file ./secrets/harvester.yaml \
             export --path="${RUNNER_TEMP}/harvester.kubeconfig"
           chmod 600 "${RUNNER_TEMP}/harvester.kubeconfig"
@@ -180,12 +183,12 @@ jobs:
             --vm-name "${{ inputs.vm_name }}" \
             --namespace default \
             --encrypted-file "$enc" \
-            --sops-key env:SOPS_AGE_KEY \
+            --sops-key env://SOPS_AGE_KEY \
             --ansible-playbooks "${{ steps.profile.outputs.plays }}" \
             --ansible-parameters "${{ steps.profile.outputs.params }}" \
             --inventory-type "${{ steps.profile.outputs.inventory }}" \
-            --ansible-user env:ANSIBLE_USER \
-            --ansible-password env:ANSIBLE_PASSWORD \
+            --ansible-user env://ANSIBLE_USER \
+            --ansible-password env://ANSIBLE_PASSWORD \
             --progress plain -vv \
             export --path "${RUNNER_TEMP}/bake" \
             2>&1 | tee "${RUNNER_TEMP}/bake.log"

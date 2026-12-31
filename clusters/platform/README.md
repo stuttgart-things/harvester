@@ -194,16 +194,16 @@ sudo chown -R sthings:sthings /opt/k3s-venv
 <summary>CREATE K3S CLUSTER + UPLOAD ENCRYPTED KUBECONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
 execute-ansible-encrypt-and-commit \
 --playbooks "sthings.rke.k3s_cluster" \
 --hosts platform.sthings.lab \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements=../../requirements.yaml \
 --parameters "cilium_version=0.19.0 k3s_k8s_version=1.35.9 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml install_k3s=true k3s_state=present prepare_rancher_ha_nodes=true" \
 --inventory-type cluster \
---age-public-key=env:AGE_PUB \
+--age-public-key=env://AGE_PUB \
 --export-paths "/tmp/k3s.yaml" \
 --progress plain -vv \
 --git-repository "stuttgart-things/harvester" \
@@ -213,7 +213,7 @@ execute-ansible-encrypt-and-commit \
 --git-commit-message "Add encrypted kubeconfig for k3s cluster infra" \
 --git-destination-path "secrets" \
 --export-target-names=platform.sthings.lab.yaml \
---git-token=env:GITHUB_TOKEN \
+--git-token=env://GITHUB_TOKEN \
 --progress plain -vv
 ```
 
@@ -268,14 +268,14 @@ Before: 103 errors/h. After: 0, 14/14 HTTPRoutes `ResolvedRefs=True`. Raise it
 together with the Gateway API CRDs.
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   execute-ansible \
   --playbooks "sthings.rke.k3s_cluster" \
   --hosts platform.sthings.lab \
   --inventory-type cluster \
   --parameters "cilium_version=0.19.0 install_cilium=false k3s_k8s_version=1.35.9 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml install_k3s=true k3s_state=present prepare_rancher_ha_nodes=true" \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --cache-buster "upgrade-$(date +%s)" \
   --progress plain
 ```
@@ -303,8 +303,8 @@ Last upgrade: `2026-10-23`, `v1.35.1+k3s1` -> `v1.35.9+k3s1` (#491).
 <summary>DECRYPT + TEST KUBECONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.85.0 decrypt \
-  --age-key env:SOPS_AGE_KEY \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key env://SOPS_AGE_KEY \
   --encrypted-file ../../secrets/platform.sthings.lab.yaml \
   export --path=/home/sthings/.kube/platform.sthings.lab
 ```
@@ -320,18 +320,18 @@ kubectl get nodes
 <summary>FLUX INIT + CILIUM CONFIG</summary>
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/flux@v3.12.4 \
+dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
 bootstrap \
 --kube-config file:///home/sthings/.kube/platform.sthings.lab \
 --deploy-operator=true \
 --commit-to-git=true \
 --repository stuttgart-things/harvester \
 --destination-path "clusters/platform" \
---git-username env:GITHUB_USER \
---git-password env:GITHUB_TOKEN \
---git-token env:GITHUB_TOKEN \
---sops-age-key env:SOPS_AGE_KEY \
---age-public-key env:AGE_PUB \
+--git-username env://GITHUB_USER \
+--git-password env://GITHUB_TOKEN \
+--git-token env://GITHUB_TOKEN \
+--sops-age-key env://SOPS_AGE_KEY \
+--age-public-key env://AGE_PUB \
 --render-secrets=true \
 --apply-secrets=true \
 --apply-config=true \

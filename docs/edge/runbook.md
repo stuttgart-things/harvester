@@ -108,7 +108,7 @@ curl -s -X POST http://$CB/api/v1/networks/$NET/reserve -H 'Content-Type: applic
 #    (leave out "ip" to get the next free one)
 
 # b) Dagger (github.com/stuttgart-things/dagger/clusterbook)
-M=github.com/stuttgart-things/dagger/clusterbook@v0.137.1
+M=github.com/stuttgart-things/dagger/clusterbook@v1.0.0
 env -u SSH_AUTH_SOCK dagger call -m $M get-network-ips --server $CB:80 --network-key $NET \
   | jq -r '.[] | [.ip, (if .status=="" then "free" else .status end), .cluster] | @tsv'
 env -u SSH_AUTH_SOCK dagger call -m $M reserve-ip --server $CB:80 --network-key $NET --cluster $NAME --create-dns   # next free
@@ -164,10 +164,10 @@ same seal key, same passwords.
 The hand-written files ([from-scratch.md](./from-scratch.md), section 2), then:
 
 ```bash
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   render-cluster-apps \
   --cluster-apps clusters/$CLUSTER/cluster-apps.yaml \
-  --master-age-key env:SOPS_AGE_KEY \
+  --master-age-key env://SOPS_AGE_KEY \
   --escrow-recipients "$AGE_PUB" \
   --sops-ref-dir . \
   --existing-secrets clusters/$CLUSTER/cluster-secrets \
@@ -193,18 +193,18 @@ Later, to move to a newer flux release: bump `spec.source.tag` in
 blueprints/flux v3.6.1 or newer (flux-operator 0.61.0, Flux 2.9.6):
 
 ```bash
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   bootstrap \
   --kube-config file://$KUBECONFIG \
   --deploy-operator=true \
   --commit-to-git=true \
   --repository stuttgart-things/harvester \
   --destination-path "clusters/$CLUSTER" \
-  --git-username env:GITHUB_USER \
-  --git-password env:GITHUB_TOKEN \
-  --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER \
+  --git-password env://GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --render-secrets=true \
   --apply-secrets=true \
   --apply-config=true \
@@ -280,7 +280,7 @@ Same artifact, same persistent secrets, its own cluster folder. What changes:
 - **Own SOPS key:** the box decrypts with its own cluster key
   (`cluster-secrets/sops-age.enc.yaml`, escrowed for the master key), not with
   the master key. Get it with
-  `dagger call -m github.com/stuttgart-things/blueprints/secrets cluster-age-key --existing clusters/$CLUSTER/cluster-secrets --master-age-key env:SOPS_AGE_KEY plaintext`
+  `dagger call -m github.com/stuttgart-things/blueprints/secrets@v4.0.0 cluster-age-key --existing clusters/$CLUSTER/cluster-secrets --master-age-key env://SOPS_AGE_KEY plaintext`
   and bootstrap with it as `--sops-age-key`. Hand-encrypted files the box
   decrypts (`infra/ca/edge-ca.enc.yaml`) must be encrypted for that key too
   (`sops updatekeys`). Keep `--escrow-recipients` so the master key can still

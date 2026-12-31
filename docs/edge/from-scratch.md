@@ -54,15 +54,15 @@ getval() {  # getval <file.enc.yaml> <key>: one stringData value, to stdout
 
 ```bash
 # Dagger (github.com/stuttgart-things/dagger/sops) -- nothing to install but Dagger
-SOPS_MOD=github.com/stuttgart-things/dagger/sops@v0.137.1
+SOPS_MOD=github.com/stuttgart-things/dagger/sops@v1.0.0
 enc() {
   env -u SSH_AUTH_SOCK dagger call -s -m $SOPS_MOD encrypt \
-    --age-key env:AGE_PUB --encrypted-regex '^(data|stringData)$' \
+    --age-key env://AGE_PUB --encrypted-regex '^(data|stringData)$' \
     --plaintext-file "$1" export --path "$2" >/dev/null && shred -u "$1"
 }
 getval() {
   env -u SSH_AUTH_SOCK dagger call -s -m $SOPS_MOD decrypt \
-    --age-key env:SOPS_AGE_KEY --encrypted-file "$1" \
+    --age-key env://SOPS_AGE_KEY --encrypted-file "$1" \
     --extract "[\"stringData\"][\"$2\"]" contents
 }
 ```

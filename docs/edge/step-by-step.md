@@ -88,8 +88,8 @@ Encrypt the kubeconfig with the sops CLI or Dagger
 sops --encrypt --age "$AGE_PUB" --input-type yaml --output-type yaml \
   $KUBECONFIG > secrets/edge/kubeconfig-$NODE.enc.yaml
 #   Dagger:
-#   env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/sops@v0.137.1 encrypt \
-#     --age-key env:AGE_PUB --plaintext-file $KUBECONFIG export --path secrets/edge/kubeconfig-$NODE.enc.yaml
+#   env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+#     --age-key env://AGE_PUB --plaintext-file $KUBECONFIG export --path secrets/edge/kubeconfig-$NODE.enc.yaml
 ```
 
 **Commit:**
@@ -153,10 +153,10 @@ secrets as `ref+sops://` references into `secrets/edge/`. Dagger generates
 everything else from it:
 
 ```bash
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   render-cluster-apps \
   --cluster-apps clusters/$CLUSTER/cluster-apps.yaml \
-  --master-age-key env:SOPS_AGE_KEY \
+  --master-age-key env://SOPS_AGE_KEY \
   --escrow-recipients "$AGE_PUB" \
   --sops-ref-dir . \
   export --path /tmp/$CLUSTER-gen

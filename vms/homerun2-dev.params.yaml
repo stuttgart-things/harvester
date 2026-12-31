@@ -56,6 +56,6 @@ networkNamespace: default
 # Supply them from the SOPS-encrypted variant instead:
 #
 #   --encrypted-file ./vms/homerun2-dev.params.enc.yaml \
-#   --sops-key env:SOPS_AGE_KEY
+#   --sops-key env://SOPS_AGE_KEY
 #
 # Pass either that or this file, never both -- the module rejects it.

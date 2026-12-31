@@ -55,11 +55,11 @@ LabDA Vault and the Secret `cert-manager/vault-pki-ca`, once (again if the
 cert-manager namespace is ever rebuilt):
 
 ```bash
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/argocd@v3.6.2 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/argocd@v4.0.0 \
   create-vault-kubernetes-auth \
   --cluster-name edge-tt-test1 \
   --kubeconfig-source-file <kubeconfig.enc.yaml> \
-  --vault-env-file <vault-labda.enc.yaml> --sops-key env:SOPS_AGE_KEY \
+  --vault-env-file <vault-labda.enc.yaml> --sops-key env://SOPS_AGE_KEY \
   --auth-name certmanager --namespace cert-manager \
   --bound-service-account-names cert-manager --bound-service-account-namespaces cert-manager \
   --token-policies pki-issue-4sthings --token-ttl 3600 \

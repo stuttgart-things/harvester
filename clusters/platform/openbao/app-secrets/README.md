@@ -94,8 +94,8 @@ openssl rand -hex 24     # schmetterpause password
 
 # encrypt
 export AGE_PUBLIC_KEY="age1..."
-dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
-  --age-key="env:AGE_PUBLIC_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key="env://AGE_PUBLIC_KEY" \
   --plaintext-file="./terraform.tfvars.json" \
   --file-extension="json" \
   export --path="./terraform.tfvars.sops.json"
@@ -103,8 +103,8 @@ rm terraform.tfvars.json          # the plaintext does not stay on disk
 
 # decrypt, at apply time
 export SOPS_AGE_KEY="AGE-SECRET-KEY-1..."
-dagger call -m github.com/stuttgart-things/dagger/sops decrypt \
-  --age-key="env:SOPS_AGE_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key="env://SOPS_AGE_KEY" \
   --encrypted-file="./terraform.tfvars.sops.json" contents > terraform.tfvars.json
 ```
 
