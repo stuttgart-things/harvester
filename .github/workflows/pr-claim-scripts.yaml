@@ -1,0 +1,29 @@
+---
+name: Test Claim Scripts
+
+# The rules of pr-claim-change.yaml, pr-claim-delete.yaml and
+# delete-claim-xr.yaml, against throwaway git repositories. No cluster.
+on:
+  pull_request:
+    paths:
+      - "hack/claim-*.py"
+      - "hack/test_claim_workflows.py"
+      - "clusters/machinery-hv/xrs/ollama-gpu.yaml"
+      - ".github/workflows/*claim*.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test claim scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run the tests
+        run: python3 hack/test_claim_workflows.py

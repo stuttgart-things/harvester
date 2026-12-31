@@ -72,3 +72,4 @@ system-inventory/site/
 
 # go-task remote-taskfile cache (stuttgart-things/stuttgart-things#4946)
 .task/
+__pycache__/
