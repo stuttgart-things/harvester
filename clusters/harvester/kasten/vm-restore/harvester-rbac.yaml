@@ -1,0 +1,41 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872), see README.md.
+#
+# What the hook pod may do on HARVESTER: read which restore is running, and
+# write an Event when it failed. No VMs, no volumes, no Secrets.
+# Applied by hand: flux-kasten has no rights in `vms`.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kasten-vm-pauser
+  namespace: kasten-io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kasten-vm-pauser
+  namespace: vms
+rules:
+  - apiGroups: [actions.kio.kasten.io]
+    resources: [restoreactions]
+    verbs: [get, list]
+  - apiGroups: [apps.kio.kasten.io]
+    resources: [restorepoints]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kasten-vm-pauser
+  namespace: vms
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kasten-vm-pauser
+subjects:
+  - kind: ServiceAccount
+    name: kasten-vm-pauser
+    namespace: kasten-io

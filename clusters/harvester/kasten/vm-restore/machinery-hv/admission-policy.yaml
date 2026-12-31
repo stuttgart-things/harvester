@@ -1,0 +1,72 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872), see ../README.md.
+#
+# Limits kasten-vm-pauser to the two pause annotations on the resources of one
+# VM. Applies to that ServiceAccount only; Crossplane, Flux and people are not
+# affected. `talk-vm` is a placeholder, as in access.yaml. Because of it
+# ollama-gpu stays out of reach even if the script has a bug.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kasten-vm-pauser
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [resources.stuttgart-things.com]
+        apiVersions: ["*"]
+        operations: [UPDATE]
+        resources: [xvirtualmachines, harvestervms, volumeclaims, cloudinits]
+      - apiGroups: [kubernetes.m.crossplane.io]
+        apiVersions: ["*"]
+        operations: [UPDATE]
+        resources: [objects]
+  matchConditions:
+    - name: only-kasten-vm-pauser
+      expression: request.userInfo.username == 'system:serviceaccount:kasten-vm-pauser:kasten-vm-pauser'
+  variables:
+    - name: vm
+      expression: "'talk-vm'"
+    - name: allowed
+      expression: "['crossplane.io/paused', 'kasten.stuttgart-things.com/paused-for-restore']"
+    - name: newAnnotations
+      expression: "has(object.metadata.annotations) ? object.metadata.annotations : {}"
+    - name: oldAnnotations
+      expression: "has(oldObject.metadata.annotations) ? oldObject.metadata.annotations : {}"
+    # The parent's name; every resource below the XVirtualMachine carries it.
+    - name: composite
+      expression: >-
+        has(oldObject.metadata.labels) && 'crossplane.io/composite' in oldObject.metadata.labels
+        ? oldObject.metadata.labels['crossplane.io/composite'] : ''
+  validations:
+    - expression: >-
+        request.resource.resource == 'xvirtualmachines'
+        ? object.metadata.name == variables.vm : variables.composite == variables.vm
+      message: kasten-vm-pauser may only touch the resources of its one VM
+    - expression: object.spec == oldObject.spec
+      message: kasten-vm-pauser may not change the spec
+    - expression: >-
+        has(object.metadata.labels) == has(oldObject.metadata.labels)
+        && (!has(object.metadata.labels) || object.metadata.labels == oldObject.metadata.labels)
+      message: kasten-vm-pauser may not change labels
+    - expression: >-
+        has(object.metadata.finalizers) == has(oldObject.metadata.finalizers)
+        && (!has(object.metadata.finalizers) || object.metadata.finalizers == oldObject.metadata.finalizers)
+      message: kasten-vm-pauser may not change finalizers
+    - expression: >-
+        has(object.metadata.ownerReferences) == has(oldObject.metadata.ownerReferences)
+        && (!has(object.metadata.ownerReferences) || object.metadata.ownerReferences == oldObject.metadata.ownerReferences)
+      message: kasten-vm-pauser may not change owners
+    - expression: >-
+        variables.newAnnotations.all(k, k in variables.allowed
+        || (k in variables.oldAnnotations && variables.oldAnnotations[k] == variables.newAnnotations[k]))
+        && variables.oldAnnotations.all(k, k in variables.allowed || k in variables.newAnnotations)
+      message: kasten-vm-pauser may only change the pause annotations
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: kasten-vm-pauser
+spec:
+  policyName: kasten-vm-pauser
+  validationActions: [Deny]

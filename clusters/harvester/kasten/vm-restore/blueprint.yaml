@@ -1,0 +1,98 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872), see README.md.
+#
+# Execution hooks for the restore of ONE VM (docs.kasten.io, Kanister Execution
+# Hooks). The RestoreAction names the actions, examples/restoreaction.yaml:
+#   preHook   -> pause     onSuccess -> resume     onFailure -> failed
+#
+# K10 hands a hook the target NAMESPACE, not the VM. The script therefore reads
+# the VM's name from the running restore and aborts when it is not unique.
+# Leave the hook's resource on the namespace in the dashboard: with another one
+# `.Namespace` is empty, and the hook fails.
+#
+# Compared with the tested Blueprints in platform-engineering-showcase/kasten
+# (postgres-blueprint, vault-raft-blueprint): same naming (`-bp`) and shell
+# flags. Different on purpose: the image (their kanister-tools has no kubectl
+# and no jq), the ServiceAccount and the podOverride; see README.md.
+apiVersion: cr.kanister.io/v1alpha1
+kind: Blueprint
+metadata:
+  name: vm-restore-pause-bp
+  namespace: kasten-io
+actions:
+  pause:
+    kind: Namespace
+    phases:
+      - func: KubeTask
+        name: pauseCrossplane
+        args:
+          namespace: kasten-io
+          image: docker.io/alpine/k8s:1.35.9 # datasource=docker depName=alpine/k8s
+          # Without a serviceAccountName the pod gets K10's own, a cluster-admin.
+          podOverride: &pod
+            serviceAccountName: kasten-vm-pauser
+            containers:
+              - name: container
+                volumeMounts:
+                  - {name: hook, mountPath: /hook, readOnly: true}
+                  - {name: machinery-hv, mountPath: /machinery-hv, readOnly: true}
+            volumes:
+              - name: hook
+                configMap:
+                  name: kasten-vm-pause
+              - name: machinery-hv
+                secret:
+                  secretName: machinery-hv-vm-pauser # pragma: allowlist secret
+                  # Missing: `pause` fails at once, and `failed` can still report.
+                  optional: true
+          command:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig
+              [ "$VM_NAMESPACE" = vms ] || { echo "ABORT: only for the namespace vms"; exit 1; }
+              exec bash /hook/vm-pause.sh pause
+  resume:
+    kind: Namespace
+    phases:
+      - func: KubeTask
+        name: resumeCrossplane
+        args:
+          namespace: kasten-io
+          image: docker.io/alpine/k8s:1.35.9 # datasource=docker depName=alpine/k8s
+          podOverride: *pod
+          command:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig
+              [ "$VM_NAMESPACE" = vms ] || { echo "ABORT: only for the namespace vms"; exit 1; }
+              exec bash /hook/vm-pause.sh resume
+  failed:
+    kind: Namespace
+    phases:
+      - func: KubeTask
+        name: reportFailure
+        args:
+          namespace: kasten-io
+          image: docker.io/alpine/k8s:1.35.9 # datasource=docker depName=alpine/k8s
+          podOverride: *pod
+          command:
+            - bash
+            - -o
+            - errexit
+            - -o
+            - pipefail
+            - -c
+            - |
+              export VM_NAMESPACE='{{ .Namespace.Name }}' MACHINERY_KUBECONFIG=/machinery-hv/kubeconfig
+              [ "$VM_NAMESPACE" = vms ] || { echo "ABORT: only for the namespace vms"; exit 1; }
+              exec bash /hook/vm-pause.sh failed

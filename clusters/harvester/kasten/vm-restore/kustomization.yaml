@@ -1,0 +1,16 @@
+---
+# UNTESTED DRAFT (stuttgart-things#5872). NOT referenced by ../kustomization.yaml,
+# so Flux applies nothing from here. By hand, on the HARVESTER cluster:
+#   kubectl --kubeconfig ~/.kube/harvester apply -k clusters/harvester/kasten/vm-restore
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - blueprint.yaml
+  - harvester-rbac.yaml
+configMapGenerator:
+  - name: kasten-vm-pause
+    namespace: kasten-io
+    files:
+      - vm-pause.sh
+generatorOptions:
+  disableNameSuffixHash: true
