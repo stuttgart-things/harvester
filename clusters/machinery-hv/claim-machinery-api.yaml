@@ -111,7 +111,7 @@ spec:
       # v0.53.0 (harvester#982), as LabUL: the order response carries the
       # effective parameters (v0.52.0), changeable parameters (v0.53.0). The
       # harvester profile is unchanged.
-      CLAIM_MACHINERY_API_VERSION: v0.53.0 # datasource=docker depName=ghcr.io/stuttgart-things/claim-machinery-api
+      CLAIM_MACHINERY_API_VERSION: v0.55.0 # datasource=docker depName=ghcr.io/stuttgart-things/claim-machinery-api
       CLAIM_MACHINERY_API_NAMESPACE: claim-machinery
       # Behind the machinery-portal (./machinery-portal.yaml, #681): the portal
       # forwards /claims/... unchanged, so UI and docs answer under the prefix
