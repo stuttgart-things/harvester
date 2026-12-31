@@ -65,11 +65,11 @@ mkdir -p ~/.config/sops/age && chmod 700 ~/.config/sops/age
 export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt          # sops reads it from here (also the default path)
 export SOPS_AGE_KEY=$(cat ~/.config/sops/age/keys.txt)         # the Dagger modules and Flux bootstraps take it like this
 export AGE_PUB=$(age-keygen -y ~/.config/sops/age/keys.txt)    # the public key: age1...
-#   Dagger: export AGE_PUB=$(dagger call -s -m github.com/stuttgart-things/dagger/sops@v0.137.1 age-public-key --age-key env:SOPS_AGE_KEY)
+#   Dagger: export AGE_PUB=$(dagger call -s -m github.com/stuttgart-things/dagger/sops@v1.0.0 age-public-key --age-key env://SOPS_AGE_KEY)
 
 # none yet -- a new key pair
 age-keygen -o ~/.config/sops/age/keys.txt && chmod 600 ~/.config/sops/age/keys.txt
-#   Dagger: dagger call -m github.com/stuttgart-things/dagger/sops@v0.137.1 generate-age-key
+#   Dagger: dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 generate-age-key
 ```
 
 **Cluster keys.** A cluster can decrypt with its own key instead of the master
@@ -78,7 +78,7 @@ key (the edge box does): `render-cluster-apps` generates it
 *escrow*) and encrypts the cluster's secrets for **both** keys
 (`--escrow-recipients`). Flux on that cluster gets only the cluster key; the
 team still reads everything with the master key. Its private key:
-`dagger call -m github.com/stuttgart-things/blueprints/secrets@v3.11.0 cluster-age-key --existing <cluster-secrets dir> --master-age-key env:SOPS_AGE_KEY plaintext`.
+`dagger call -m github.com/stuttgart-things/blueprints/secrets@v4.0.0 cluster-age-key --existing <cluster-secrets dir> --master-age-key env://SOPS_AGE_KEY plaintext`.
 
 **In the cluster** the private key is the Secret `flux-system/sops-age` (key
 `age.agekey`), created by the Flux bootstrap (`--sops-age-key`).
@@ -97,7 +97,7 @@ creation_rules:
     encrypted_regex: ^(data|stringData)$
     age: $AGE_PUB
 EOF
-#   Dagger: dagger call -m github.com/stuttgart-things/dagger/sops@v0.137.1 generate-sops-config \
+#   Dagger: dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 generate-sops-config \
 #     --age-public-key "$AGE_PUB" --path-regex '\.ya?ml$' \
 #     --encrypted-regex '^(data|stringData)$' export --path .sops.yaml
 ```
@@ -152,16 +152,16 @@ file (`export --path` writes it, `contents` prints it) or, for
 `age-public-key`, a string.
 
 ```bash
-M=github.com/stuttgart-things/dagger/sops@v0.137.1
+M=github.com/stuttgart-things/dagger/sops@v1.0.0
 
 # a Kubernetes Secret (Flux applies it): only data/stringData
 env -u SSH_AUTH_SOCK dagger call -m $M encrypt \
-  --age-key env:AGE_PUB --encrypted-regex '^(data|stringData)$' \
+  --age-key env://AGE_PUB --encrypted-regex '^(data|stringData)$' \
   --plaintext-file secret.yaml export --path secret.enc.yaml && shred -u secret.yaml
 
 # a whole file (kubeconfig, value file)
 env -u SSH_AUTH_SOCK dagger call -m $M encrypt \
-  --age-key env:AGE_PUB --plaintext-file ~/.kube/edge-tt-test2 \
+  --age-key env://AGE_PUB --plaintext-file ~/.kube/edge-tt-test2 \
   export --path secrets/edge/kubeconfig-edge-tt-test2.enc.yaml
 
 # or let a .sops.yaml decide: recipients AND encrypted_regex from its rule
@@ -171,22 +171,22 @@ env -u SSH_AUTH_SOCK dagger call -m $M encrypt \
   --plaintext-file secret.yaml export --path secret.enc.yaml
 
 # decrypt -- to stdout, to a file, one value
-env -u SSH_AUTH_SOCK dagger call -s -m $M decrypt --age-key env:SOPS_AGE_KEY \
+env -u SSH_AUTH_SOCK dagger call -s -m $M decrypt --age-key env://SOPS_AGE_KEY \
   --encrypted-file secret.enc.yaml contents
-(umask 077; env -u SSH_AUTH_SOCK dagger call -m $M decrypt --age-key env:SOPS_AGE_KEY \
+(umask 077; env -u SSH_AUTH_SOCK dagger call -m $M decrypt --age-key env://SOPS_AGE_KEY \
   --encrypted-file secrets/edge/kubeconfig-edge-tt-test2.enc.yaml export --path ~/.kube/edge-tt-test2)
-env -u SSH_AUTH_SOCK dagger call -s -m $M decrypt --age-key env:SOPS_AGE_KEY \
+env -u SSH_AUTH_SOCK dagger call -s -m $M decrypt --age-key env://SOPS_AGE_KEY \
   --encrypted-file secrets/edge/app-values.enc.yaml --extract '["stringData"]["HETZNER_DNS_TOKEN"]' contents
 
 # change one value -- the new value as a Dagger secret (env: or file:), never on the command line
 NEW_VALUE=$(openssl rand -hex 32) env -u SSH_AUTH_SOCK dagger call -m $M set \
-  --age-key env:SOPS_AGE_KEY --encrypted-file secrets/edge/app-values.enc.yaml \
-  --path '["stringData"]["NEW_KEY"]' --value env:NEW_VALUE \
+  --age-key env://SOPS_AGE_KEY --encrypted-file secrets/edge/app-values.enc.yaml \
+  --path '["stringData"]["NEW_KEY"]' --value env://NEW_VALUE \
   export --path secrets/edge/app-values.enc.yaml
 
 # change the recipients (after editing .sops.yaml)
 env -u SSH_AUTH_SOCK dagger call -m $M update-keys \
-  --age-key env:SOPS_AGE_KEY --encrypted-file secret.enc.yaml --sops-config .sops.yaml \
+  --age-key env://SOPS_AGE_KEY --encrypted-file secret.enc.yaml --sops-config .sops.yaml \
   export --path secret.enc.yaml
 ```
 
@@ -195,11 +195,11 @@ Secret from `key=value` pairs that Flux can apply, and its `encrypt-file`
 returns the text instead of a file:
 
 ```bash
-B=github.com/stuttgart-things/blueprints/secrets@v3.11.0
+B=github.com/stuttgart-things/blueprints/secrets@v4.0.0
 env -u SSH_AUTH_SOCK dagger call -m $B create-kubernetes-secret --name my-secret \
-  --namespace flux-system --key-values "USER=admin" --age-public-key env:AGE_PUB \
+  --namespace flux-system --key-values "USER=admin" --age-public-key env://AGE_PUB \
   export --path my-secret.enc.yaml
-env -u SSH_AUTH_SOCK dagger call -m $B encrypt-file --age-public-key env:AGE_PUB \
+env -u SSH_AUTH_SOCK dagger call -m $B encrypt-file --age-public-key env://AGE_PUB \
   --plaintext-file values.yaml > values.enc.yaml
 ```
 

@@ -319,13 +319,13 @@ instead of Dagger's cache. In the table tennis network take `inventory` instead 
 cd ~/harvester
 set -a; . ~/.sthings-edge.env; set +a
 
-dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+dagger -m github.com/stuttgart-things/dagger/ansible@v1.0.0 call execute \
   --src clusters/sthings-edge \
   --requirements clusters/sthings-edge/k3s/requirements.yaml \
   --inventory clusters/sthings-edge/inventory-sthingsnet \
   --playbooks sthings.baseos.kiosk \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --parameters "target_host=edge \
 kiosk_config_url=https://raw.githubusercontent.com/stuttgart-things/harvester/main/clusters/sthings-edge/kiosk.yaml \
 kiosk_url=https://www.google.de \
@@ -411,9 +411,9 @@ encrypted for the master key. Run from the repo root, with the exports of step 4
 or the box key and all secrets are made anew:
 
 ```bash
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   render-cluster-apps --cluster-apps clusters/sthings-edge/cluster-apps.yaml \
-  --master-age-key env:SOPS_AGE_KEY --escrow-recipients "$(age-keygen -y $SOPS_AGE_KEY_FILE)" \
+  --master-age-key env://SOPS_AGE_KEY --escrow-recipients "$(age-keygen -y $SOPS_AGE_KEY_FILE)" \
   --sops-ref-dir . --existing-secrets clusters/sthings-edge/cluster-secrets \
   export --path /tmp/sthings-edge-gen
 cp -r /tmp/sthings-edge-gen/flux/. clusters/sthings-edge/ && rm -rf /tmp/sthings-edge-gen
@@ -443,13 +443,13 @@ sops -d clusters/sthings-edge/cluster-secrets/sops-age.enc.yaml | yq '.stringDat
 SOPS_AGE_KEY=$(grep '^AGE-SECRET-KEY-1' $BOXKEY) \
 AGE_PUB=$(cat clusters/sthings-edge/cluster-secrets/age.pub) \
 GITHUB_USER=<github user> GITHUB_TOKEN=$(gh auth token) \
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   bootstrap \
   --kube-config file://$HOME/.kube/sthings-edge \
   --deploy-operator=true --commit-to-git=true \
   --repository stuttgart-things/harvester --destination-path "clusters/sthings-edge" \
-  --git-username env:GITHUB_USER --git-password env:GITHUB_TOKEN --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER --git-password env://GITHUB_TOKEN --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY --age-public-key env://AGE_PUB \
   --render-secrets=true --apply-secrets=true --apply-config=true --encrypt-secrets=true \
   --helmfile-ref "git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl" \
   --wait-for-reconciliation=true --progress plain
@@ -480,7 +480,7 @@ printf 'nameserver 192.168.8.1\n' > $T/resolv.conf
 # OpenBao: pki mount, URLs, role devices, ACME
 sops -d --extract '["stringData"]["OPENBAO_TERRAFORM_PASSWORD"]' secrets/edge/app-values.enc.yaml \
   | jq -Rs '{openbao_password: rtrimstr("\n")}' > $T/openbao.tfvars.json
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v0.136.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v1.0.0 \
   execute --terraform-dir clusters/edge/terraform/openbao --operation apply --refuse-destroy \
   --extra-files clusters/sthings-edge/edge-root-ca.crt,clusters/edge/terraform/openbao/env/box.auto.tfvars.json \
   --secret-json-variables file://$T/openbao.tfvars.json \
@@ -494,7 +494,7 @@ OPENBAO_ADDR=https://openbao.edge.sthings.lab clusters/edge/terraform/openbao/si
 sops -d --output-type json secrets/edge/app-values.enc.yaml \
   | jq '.stringData | {minio_user: .MINIO_ADMIN_USER, minio_password: .MINIO_ADMIN_PASSWORD, cnpg_secret_key: .MINIO_CNPG_PASSWORD}' \
   > $T/minio.tfvars.json
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v0.136.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v1.0.0 \
   execute --terraform-dir clusters/edge/terraform/minio --operation apply --refuse-destroy \
   --extra-files clusters/sthings-edge/edge-root-ca.crt,clusters/edge/terraform/minio/env/box.auto.tfvars.json \
   --secret-json-variables file://$T/minio.tfvars.json \

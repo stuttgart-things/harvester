@@ -8,7 +8,7 @@ name: Validate Claims (kyverno)
 #
 # The POLICIES stay in that repo and are checked out here, so there is still
 # exactly one source for them and no copy to drift. Everything else mirrors the
-# original: same dagger kyverno module, same commit pin, same engine version.
+# original: same dagger kyverno module.
 # pr-lint.yml (pre-commit) does not replace this — it lints YAML, it does not
 # know what an XR is.
 
@@ -35,16 +35,12 @@ jobs:
     permissions:
       contents: read
     env:
-      # Match the kyverno module's engineVersion (kyverno/dagger.json).
-      DAGGER_VERSION: 0.21.9
-      # Pinned to a dagger-repo commit for reproducible CI; bump deliberately.
-      # acf61ed (2026-06-09) stopped building: its generated client pulled
-      # mismatched OpenTelemetry modules ("import cycle not allowed" in
-      # go.opentelemetry.io/otel/internal/global), so no claim was checked.
-      # e344519 carries the otel v1.46.0 fix (dagger#27, #350) and engine
-      # v0.21.9; it pins the Kyverno CLI (default 1.19.1) instead of wolfi's
-      # floating kyverno-cli package.
-      KYVERNO_MODULE: github.com/stuttgart-things/dagger/kyverno@e3445199fde8f550eb8e200ea5e55297b8fdbffb
+      # The module needs this CLI version or later.
+      DAGGER_VERSION: "1.0.0"
+      KYVERNO_MODULE: github.com/stuttgart-things/dagger/kyverno@v1.0.0
+      # The policies are kyverno.io/v1 ClusterPolicies. Kyverno 1.20, the
+      # module's default, no longer runs those.
+      KYVERNO_VERSION: "1.19.2"
     steps:
       - uses: actions/checkout@v7
 
@@ -86,6 +82,7 @@ jobs:
             dagger call -m "${KYVERNO_MODULE}" \
               validate \
               --policy .policies/tests/kyverno/policies \
-              --resource "$flat" || rc=1
+              --resource "$flat" \
+              --kyverno-version "${KYVERNO_VERSION}" || rc=1
           done
           exit "$rc"

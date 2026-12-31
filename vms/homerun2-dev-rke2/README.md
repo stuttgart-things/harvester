@@ -64,12 +64,12 @@ gone for 1-2 minutes, workloads keep running.
 
 ```bash
 cd vms/homerun2-dev-rke2
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 execute-ansible \
   --src "." \
   --playbooks ./plays.yaml \
   --inventory ./inv \
-  --ssh-user env:ANSIBLE_USER \
-  --ssh-password env:ANSIBLE_PASSWORD \
+  --ssh-user env://ANSIBLE_USER \
+  --ssh-password env://ANSIBLE_PASSWORD \
   --requirements-data requirements-data.yaml \
   --parameters-file vars.yaml \
   --parameters "restart_rke2_already_running=false,rke2_restart_on_config_change=true" \

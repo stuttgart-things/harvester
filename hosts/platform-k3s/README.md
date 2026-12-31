@@ -101,12 +101,12 @@ SSH: `SSH_USER`, `SSH_PASSWORD` of the node's user.
 
 ```bash
 cd hosts/platform-k3s
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 execute-ansible \
   --src "." \
   --playbooks ./plays.yaml \
   --inventory ./inv \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --requirements-data requirements-data.yaml \
   --parameters-file vars.yaml \
   --progress plain -vv

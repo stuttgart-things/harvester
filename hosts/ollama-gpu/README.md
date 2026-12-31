@@ -164,13 +164,13 @@ at the IP.
 cd hosts/ollama-gpu
 export SSH_USER=sthings SSH_PASSWORD='…'     # the golden image's credentials (ansible-credentials)
 
-dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+dagger -m github.com/stuttgart-things/dagger/ansible@v1.0.0 call execute \
   --src . \
   --requirements requirements.yml \
   --inventory inventory.ini \
   --playbooks sthings.container.ollama_gpu \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --parameters "run_id=$(date +%s%N)" \
   --progress plain
 ```
@@ -267,13 +267,13 @@ and passes `--parameters` as one `--extra-vars`, so JSON works:
 cd hosts/ollama-gpu
 export SSH_USER=sthings SSH_PASSWORD='…'
 
-dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+dagger -m github.com/stuttgart-things/dagger/ansible@v1.0.0 call execute \
   --src . \
   --requirements requirements.yml \
   --inventory inventory.ini \
   --playbooks sthings.container.ollama_gpu,sthings.container.llama_server_gpu \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --parameters "{\"run_id\": \"$(date +%s%N)\", \"ollama_models\": [\"bge-m3\"]}" \
   --progress plain
 ```

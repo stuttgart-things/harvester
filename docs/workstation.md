@@ -66,13 +66,13 @@ eight are installed. Want one more? Copy its entry from the collection's
 `playbooks/vars/tools.yaml` into the file.
 
 ```bash
-dagger version          # dagger v0.21.10 ...
+dagger version          # dagger v1.0.0 ...
 kubectl version --client; helm version --short; k9s version --short
 flux version --client; sops --version; age --version
 ```
 
 The first `dagger call` pulls and starts the engine container
-(`registry.dagger.io/engine:v0.21.10`, managed by the CLI) by itself -- nothing else to set up.
+(`registry.dagger.io/engine:v1.0.0`, managed by the CLI) by itself -- nothing else to set up.
 
 ## Optional: the Dagger engine with custom CA certificates
 

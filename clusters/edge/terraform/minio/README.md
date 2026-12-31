@@ -27,7 +27,7 @@ sops -d --output-type json secrets/edge/app-values.enc.yaml \
 printf 'nameserver 10.100.136.115\nnameserver 10.100.101.5\n' > /tmp/edge-resolv.conf
 
 ENV=lab   # or box: env/<ENV>.auto.tfvars.json holds the endpoint
-env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v0.136.0 \
+env -u SSH_AUTH_SOCK dagger call -m github.com/stuttgart-things/dagger/terraform@v1.0.0 \
   execute \
   --terraform-dir clusters/edge/terraform/minio \
   --extra-files clusters/edge/edge-root-ca.crt,clusters/edge/terraform/minio/env/$ENV.auto.tfvars.json \

@@ -136,24 +136,24 @@ export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/homerun2-d
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/homerun2-dev.params.enc.yaml)
 
 # DRY RUN FIRST -- renders the same manifests, touches no cluster
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   render-harvester-vm \
   --kcl-parameters-file ./vms/homerun2-dev.params.yaml \
   contents
 
 # THE REAL RUN
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   bake-harvester \
   --kube-config file://$HOME/.kube/harvester \
   --vm-name homerun2-dev \
   --namespace default \
   --encrypted-file ./vms/homerun2-dev.params.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --ansible-playbooks "sthings.baseos.setup,sthings.rke.rke2_cluster" \
   --ansible-parameters "manage_filesystem=false rke_state=present rke2_k8s_version=1.35.9 rke2_release_kind=rke2r1 cluster_setup=singlenode cluster_name=homerun2-dev rke2_cni=none install_cilium=true cilium_chart_version=1.19.5 disableKubeProxy=true rke2_airgapped_installation=true prepare_rancher_ha_nodes=true install_helm_diff=false registry_mirror_url=https://registry-1.docker.io fetched_kubeconfig_path=/tmp/kubeconfig" \
   --inventory-type cluster \
-  --ansible-user env:ANSIBLE_USER \
-  --ansible-password env:ANSIBLE_PASSWORD \
+  --ansible-user env://ANSIBLE_USER \
+  --ansible-password env://ANSIBLE_PASSWORD \
   --progress plain -vv \
   export --path /tmp/homerun2-dev
 ```
@@ -236,8 +236,8 @@ needs no password. The `sed` matters: RKE2 writes the file pointing at
 Then commit it encrypted, the way every other cluster's kubeconfig is stored:
 
 ```bash
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.85.0 encrypt \
-  --age-key env:AGE_PUB \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key env://AGE_PUB \
   --plaintext-file ~/.kube/homerun2-dev \
   --file-extension yaml \
   export --path=/home/sthings/harvester/secrets/homerun2-dev.yaml
@@ -248,18 +248,18 @@ dagger call -m github.com/stuttgart-things/dagger/sops@v0.85.0 encrypt \
 ## 4. Bootstrap Flux
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/flux@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   bootstrap \
   --kube-config file:///home/sthings/.kube/homerun2-dev \
   --deploy-operator=true \
   --commit-to-git=true \
   --repository stuttgart-things/harvester \
   --destination-path "clusters/homerun2-dev" \
-  --git-username env:GITHUB_USER \
-  --git-password env:GITHUB_TOKEN \
-  --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER \
+  --git-password env://GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --render-secrets=true \
   --apply-secrets=true \
   --apply-config=true \
@@ -498,14 +498,14 @@ which drops in the binaries for `rke2_k8s_version`. It then restarts
 export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/homerun2-dev.params.enc.yaml)
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/homerun2-dev.params.enc.yaml)
 
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   execute-ansible \
   --playbooks "sthings.rke.rke2_cluster" \
   --hosts 192.168.10.117 \
   --inventory-type cluster \
   --parameters "manage_filesystem=false rke_state=present rke2_k8s_version=1.35.9 rke2_release_kind=rke2r1 cluster_setup=singlenode cluster_name=homerun2-dev rke2_cni=none install_cilium=true cilium_chart_version=1.19.5 disableKubeProxy=true rke2_airgapped_installation=true prepare_rancher_ha_nodes=true install_helm_diff=false registry_mirror_url=https://registry-1.docker.io fetched_kubeconfig_path=/tmp/kubeconfig" \
-  --ssh-user env:ANSIBLE_USER \
-  --ssh-password env:ANSIBLE_PASSWORD \
+  --ssh-user env://ANSIBLE_USER \
+  --ssh-password env://ANSIBLE_PASSWORD \
   --cache-buster "upgrade-$(date +%s)" \
   --progress plain
 ```

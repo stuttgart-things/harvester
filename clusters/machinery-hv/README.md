@@ -363,7 +363,7 @@ blip fetching the module (`Failed to connect to github.com:443`); the retry was
 clean:
 
 ```bash
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   render-harvester-vm \
   --kcl-parameters-file ./vms/machinery-hv.params.yaml \
   contents
@@ -382,18 +382,18 @@ export KUBECONFIG=~/.kube/harvester
 export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/machinery-hv.params.enc.yaml)
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/machinery-hv.params.enc.yaml)
 
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   bake-harvester \
   --kube-config file://$HOME/.kube/harvester \
   --vm-name machinery-hv \
   --namespace default \
   --encrypted-file ./vms/machinery-hv.params.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --ansible-playbooks "sthings.baseos.setup,sthings.rke.rke2_cluster" \
   --ansible-parameters "manage_filesystem=false rke_state=present rke2_k8s_version=1.35.9 rke2_release_kind=rke2r1 cluster_setup=singlenode cluster_name=machinery-hv rke2_cni=none install_cilium=true cilium_chart_version=1.19.5 disableKubeProxy=true rke2_airgapped_installation=true prepare_rancher_ha_nodes=true install_helm_diff=false registry_mirror_url=https://registry-1.docker.io fetched_kubeconfig_path=/tmp/kubeconfig" \
   --inventory-type cluster \
-  --ansible-user env:ANSIBLE_USER \
-  --ansible-password env:ANSIBLE_PASSWORD \
+  --ansible-user env://ANSIBLE_USER \
+  --ansible-password env://ANSIBLE_PASSWORD \
   --progress plain -vv \
   export --path /tmp/machinery-hv
 ```
@@ -463,7 +463,7 @@ homerun2-dev runbook describes; `config.yaml` says how to take it back.
 ```bash
 cd ~/harvester-machinery-hv
 # GITHUB_USER, GITHUB_TOKEN, AGE_PUB, SOPS_AGE_KEY exported by ~/.bashrc
-dagger call -m github.com/stuttgart-things/blueprints/flux@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
   bootstrap \
   --kube-config file:///home/sthings/.kube/machinery-hv \
   --deploy-operator=true \
@@ -472,11 +472,11 @@ dagger call -m github.com/stuttgart-things/blueprints/flux@v3.2.2 \
   --branch-name feat/machinery-hv-scaffold \
   --git-ref refs/heads/feat/machinery-hv-scaffold \
   --destination-path "clusters/machinery-hv" \
-  --git-username env:GITHUB_USER \
-  --git-password env:GITHUB_TOKEN \
-  --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER \
+  --git-password env://GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --render-secrets=true \
   --apply-secrets=true \
   --apply-config=true \
@@ -898,14 +898,14 @@ NODE_IP=$(kubectl --kubeconfig ~/.kube/harvester get vmi machinery-hv -n default
 export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/machinery-hv.params.enc.yaml)
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/machinery-hv.params.enc.yaml)
 
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   execute-ansible \
   --playbooks "sthings.rke.rke2_cluster" \
   --hosts "$NODE_IP" \
   --inventory-type cluster \
   --parameters "manage_filesystem=false rke_state=present rke2_k8s_version=1.35.9 rke2_release_kind=rke2r1 cluster_setup=singlenode cluster_name=machinery-hv rke2_cni=none install_cilium=true cilium_chart_version=1.19.5 disableKubeProxy=true rke2_airgapped_installation=true prepare_rancher_ha_nodes=true install_helm_diff=false registry_mirror_url=https://registry-1.docker.io fetched_kubeconfig_path=/tmp/kubeconfig" \
-  --ssh-user env:ANSIBLE_USER \
-  --ssh-password env:ANSIBLE_PASSWORD \
+  --ssh-user env://ANSIBLE_USER \
+  --ssh-password env://ANSIBLE_PASSWORD \
   --cache-buster "upgrade-$(date +%s)" \
   --progress plain
 # PLAY RECAP  192.168.10.105 : ok=135 changed=21 unreachable=0 failed=0 skipped=85   [8m3s]

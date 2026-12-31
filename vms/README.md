@@ -36,23 +36,23 @@ export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/homerun2-d
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/homerun2-dev.params.enc.yaml)
 
 # DRY RUN FIRST -- renders the same manifests, touches no cluster
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   render-harvester-vm \
   --kcl-parameters-file ./vms/homerun2-dev.params.yaml \
   contents
 
 # BASE OS ONLY
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   bake-harvester \
   --kube-config file://$HOME/.kube/harvester \
   --vm-name homerun2-dev \
   --namespace default \
   --encrypted-file ./vms/homerun2-dev.params.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --ansible-playbooks "sthings.baseos.setup" \
   --ansible-parameters "manage_filesystem=false" \
-  --ansible-user env:ANSIBLE_USER \
-  --ansible-password env:ANSIBLE_PASSWORD \
+  --ansible-user env://ANSIBLE_USER \
+  --ansible-password env://ANSIBLE_PASSWORD \
   --progress plain -vv \
   export --path /tmp/homerun2-dev
 ```
@@ -168,18 +168,18 @@ export SOPS_AGE_KEY=...
 export ANSIBLE_USER=$(sops -d --extract '["cloudInitUsername"]' ./vms/homerun2-dev.params.enc.yaml)
 export ANSIBLE_PASSWORD=$(sops -d --extract '["cloudInitPassword"]' ./vms/homerun2-dev.params.enc.yaml)
 
-dagger call -m github.com/stuttgart-things/blueprints/vm@v3.2.2 \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v4.0.0 \
   bake-harvester \
   --kube-config file://$HOME/.kube/harvester \
   --vm-name homerun2-dev \
   --namespace default \
   --encrypted-file ./vms/homerun2-dev.params.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --ansible-playbooks "sthings.baseos.setup,sthings.rke.rke2_cluster" \
   --ansible-parameters "manage_filesystem=false rke_state=present rke2_k8s_version=1.35.9 rke2_release_kind=rke2r1 cluster_setup=singlenode cluster_name=homerun2-dev rke2_cni=none install_cilium=true disableKubeProxy=true rke2_airgapped_installation=true prepare_rancher_ha_nodes=true install_helm_diff=false registry_mirror_url=https://registry-1.docker.io fetched_kubeconfig_path=/tmp/kubeconfig" \
   --inventory-type cluster \
-  --ansible-user env:ANSIBLE_USER \
-  --ansible-password env:ANSIBLE_PASSWORD \
+  --ansible-user env://ANSIBLE_USER \
+  --ansible-password env://ANSIBLE_PASSWORD \
   --progress plain -vv \
   export --path /tmp/homerun2-dev
 ```

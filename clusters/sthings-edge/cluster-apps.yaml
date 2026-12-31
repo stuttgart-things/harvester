@@ -14,10 +14,10 @@
 #     render), escrowed for the master key (--escrow-recipients)
 #
 # Re-render (from the repo root):
-#   dagger call -m github.com/stuttgart-things/blueprints/flux@v3.11.0 \
+#   dagger call -m github.com/stuttgart-things/blueprints/flux@v4.0.0 \
 #     render-cluster-apps \
 #     --cluster-apps clusters/sthings-edge/cluster-apps.yaml \
-#     --master-age-key env:SOPS_AGE_KEY \
+#     --master-age-key env://SOPS_AGE_KEY \
 #     --escrow-recipients "$(age-keygen -y <<<"$SOPS_AGE_KEY")" \
 #     --sops-ref-dir . \
 #     --existing-secrets clusters/sthings-edge/cluster-secrets \
